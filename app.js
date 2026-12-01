@@ -46,10 +46,20 @@ function setFormStatus(message, type = "") {
   formStatus.className = `form-status ${type}`.trim();
 }
 
+if (new URLSearchParams(window.location.search).get("enquiry") === "sent") {
+  setFormStatus("Thank you. Your enquiry has been sent and will be reviewed shortly.", "success");
+}
+
 if (contactForm) {
   contactForm.addEventListener("submit", async (event) => {
-    event.preventDefault();
     const submitButton = contactForm.querySelector("button[type='submit']");
+
+    if (!API_BASE_URL && contactForm.dataset.delivery === "formsubmit") {
+      setFormStatus("Submitting your enquiry...");
+      return;
+    }
+
+    event.preventDefault();
     const formData = new FormData(contactForm);
     const payload = Object.fromEntries(formData.entries());
 

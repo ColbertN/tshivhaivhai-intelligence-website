@@ -1,0 +1,48 @@
+TSHIVHAIVHAI INTELLIGENCE WEBSITE DIRECTION
+
+CORE POSITION
+
+Tshivhaivhai Intelligence is positioned as a South African AI and data
+infrastructure company. The first product direction is a synthetic financial
+data and simulation platform for AML, fraud, risk, model testing and related
+research workflows.
+
+LONG-TERM STORY
+
+The website shows a clear progression:
+
+1. Foundation: build useful synthetic data and simulation products.
+2. Scale: support secure deployments, APIs, partnerships and regional data
+   workloads.
+3. Destination: contribute to an African data and AI infrastructure layer.
+
+The third stage is an ambition and roadmap. The website must not imply that a
+physical data centre, national-scale cloud platform or production facility is
+already operating.
+
+VISUAL DIRECTION
+
+Use a dark graphite and navy foundation with gold signal accents, teal system
+accents and generous paper-coloured space. The visual language is precise,
+quietly ambitious and infrastructure-led rather than loud or generic.
+
+PUBLIC LANGUAGE TO AVOID UNTIL VERIFIED
+
+- Customer names, logos, testimonials or usage statistics.
+- Claims that the company is already a data centre or cloud provider.
+- Claims of regulatory certification or POPIA compliance without legal review.
+- Funding awards, open calls or investment commitments as if they are secured.
+- Specific product performance results before they are measured.
+- The Venda name explanation until the wording has been confirmed with a
+  fluent Venda speaker for public use.
+
+DETAILS TO CONFIRM BEFORE LAUNCH
+
+- Official company email address.
+- Company telephone number.
+- Business address or service location wording.
+- Public domain name.
+- Social profiles.
+- Official founder/director information, if it will be published.
+- Final privacy notice, terms of use and contact-data retention policy.
+- Whether the contact form should email a person, create a CRM lead, or both.

@@ -1,0 +1,34 @@
+TSHIVHAIVHAI INTELLIGENCE WEBSITE LAUNCH CHECKLIST
+
+CONTENT
+
+[ ] Confirm the public email address, phone number and business address.
+[ ] Confirm the public domain name and preferred spelling of the company name.
+[ ] Review all claims about products, funding, partnerships and infrastructure.
+[ ] Add a privacy notice and terms of use after legal review.
+[ ] Confirm the public version of the company registration information.
+
+FRONT END
+
+[ ] Replace the development contact-form endpoint with a secure production
+    service.
+[ ] Add production favicon, social preview image and final metadata.
+[ ] Test keyboard navigation, mobile layouts and reduced-motion behaviour.
+[ ] Test the site in current Chrome, Edge, Firefox and Safari.
+[ ] Optimise the final logo and visual assets for the chosen host.
+
+BACK END
+
+[ ] Move contact submissions from the local JSON file to an approved secure
+    data store or CRM.
+[ ] Add rate limiting, spam protection and request logging.
+[ ] Add production environment variables and secret management.
+[ ] Enable HTTPS and restrict CORS to the production domain.
+[ ] Create a backup and retention process for contact enquiries.
+
+POSITIONING
+
+[ ] Keep the African data-centre vision framed as a staged ambition until the
+    necessary infrastructure, capital and partnerships are in place.
+[ ] Replace any illustrative wording with measured product evidence as it is
+    produced.

@@ -1,0 +1,11 @@
+{
+  "name": "tshivhaivhai-intelligence-website-backend",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Local development API for the Tshivhaivhai Intelligence website.",
+  "type": "module",
+  "scripts": {
+    "start": "node src/server.js",
+    "check": "node --check src/server.js && node --check src/controllers/contact.controller.js && node --check src/middleware/error-handler.js && node --check src/routes/api.routes.js && node --check src/services/company.service.js && node --check src/services/contact.service.js"
+  }
+}

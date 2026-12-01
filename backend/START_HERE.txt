@@ -1,0 +1,21 @@
+BACK END
+
+This is a dependency-free Node.js development API.
+
+Run:
+
+npm start
+
+Available endpoints:
+
+GET  /api/health
+GET  /api/company
+POST /api/contact
+
+The contact endpoint stores development enquiries in:
+
+data\contact-submissions.json
+
+This is not a production data store. Before the public launch, add an approved
+secure database or CRM integration, rate limiting, spam protection, logging,
+retention controls and production CORS settings.

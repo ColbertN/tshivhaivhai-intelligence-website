@@ -630,7 +630,7 @@ function initialiseSolarMap() {
   if (!solarLeafletMap.__solarBuildingClickHandler) {
     solarLeafletMap.__solarBuildingClickHandler = true;
     solarLeafletMap.on("click", (event) => {
-      if (event.originalEvent?.target?.closest?.(".leaflet-marker-icon, .leaflet-interactive")) return;
+      if (event.originalEvent?.target?.closest?.(".leaflet-marker-icon")) return;
       const candidates = solarBuildingTargets.filter((target) => solarTargetContainsPoint(target, event.latlng));
       const nearest = candidates.sort((a, b) => solarTargetDistance(a, event.latlng) - solarTargetDistance(b, event.latlng))[0];
       if (nearest) setSolarSelectedRecord(nearest.record, nearest.layer);
@@ -892,7 +892,10 @@ async function loadOpenStreetMapBuildings(latitude, longitude) {
       const select = () => setSolarSelectedRecord(record, layer);
       const polygon = polygons[0];
       polygon.bindTooltip(`${label} ${id}`, { sticky: true });
-      polygon.on("click", select);
+      polygon.on("click", (event) => {
+        event.originalEvent?.stopPropagation?.();
+        select();
+      });
       solarBuildingLayers.push(layer);
       solarBuildingTargets.push({ layer, bounds: item.bounds, record });
     });

@@ -741,8 +741,8 @@ function drawDetectedSolarArrays(detectedArrays, solarPotential = {}) {
         building_area_m2: "Unknown",
         estimated_annual_generation_kwh: "Not calculated",
         estimated_inverter_kw: "Not calculated",
-        estimated_battery_kwh: "Requires load data",
-        estimate_basis: "Google detected array; installed specifications not verified",
+        estimated_battery_kwh: item.capacityWatts ? indicativeBatteryScenario(Number(item.capacityWatts) / 1000) : "Requires load data",
+        estimate_basis: "Google detected array; battery scenario is indicative; installed specifications not verified",
         source: "Google Solar API",
         verification_status: "Google detected rooftop array; installed specifications are not verified"
       }, layer);
@@ -1187,8 +1187,8 @@ function applyGooglePotentialToRecord(record, result) {
   record.max_sunshine_hours_per_year = potential.max_sunshine_hours_per_year === null || potential.max_sunshine_hours_per_year === undefined ? "Not returned by Google" : Number(potential.max_sunshine_hours_per_year).toFixed(1);
   record.estimated_annual_generation_kwh = capacity === null ? "Not calculated" : `${Math.round(capacity * 1400)}-${Math.round(capacity * 1800)}`;
   record.estimated_inverter_kw = capacity === null ? "Not calculated" : `${(capacity / 1.4).toFixed(2)}-${capacity.toFixed(2)}`;
-  record.estimated_battery_kwh = "Requires load data";
-  record.estimate_basis = "Google Solar roof-potential estimate; not installed-system verification";
+  record.estimated_battery_kwh = indicativeBatteryScenario(capacity);
+  record.estimate_basis = "Google Solar roof-potential estimate; battery scenario uses 1.25-2.5 kWh per kWp as an indicative assumption; load data required for final sizing; not installed-system verification";
   if (potential.building_area_m2 !== null && potential.building_area_m2 !== undefined) record.building_area_m2 = Number(potential.building_area_m2).toFixed(2);
 }
 
@@ -1245,7 +1245,7 @@ function applyGoogleSolarAssessment(result, segment, preserveSelection = false) 
       ? `Up to ${panelCount} panels${panelWatts !== null ? ` · ${panelWatts} W/module` : ""}`
       : "Roof potential available";
   }
-  if (battery) battery.textContent = "Not provided by Google";
+  if (battery) battery.textContent = indicativeBatteryScenario(capacity);
   if (inverter) inverter.textContent = "Not provided by Google";
   if (confidence) confidence.textContent = `${imageryQuality} imagery · no model score`;
   if (evidence) evidence.textContent = `Google Solar API · live assessment${captureDate} · not an installed-system verification`;
@@ -1364,6 +1364,15 @@ function classifySolarThermalCandidate(detected, estimatedPanelCount) {
   return "No low-count thermal cue";
 }
 
+function indicativeBatteryScenario(capacityKwp) {
+  const capacity = Number(capacityKwp);
+  if (!Number.isFinite(capacity) || capacity <= 0) return "Requires load data";
+  const low = Math.max(2, Math.round(capacity * 1.25));
+  const high = Math.max(low, Math.round(capacity * 2.5));
+  const range = low === high ? `${low} kWh` : `${low}-${high} kWh`;
+  return `${range} (indicative; load data required)`;
+}
+
 function updateSolarThermalSummary(record) {
   const thermalScore = document.querySelector("#solar-thermal-score");
   if (!thermalScore) return;
@@ -1399,8 +1408,8 @@ function attachSolarModelResult(result, imageName, targetRecord = null) {
     record.pv_capacity_kwp = `${capacity.toFixed(2)} (experimental)`;
     record.estimated_annual_generation_kwh = `${Math.round(capacity * 1400)}-${Math.round(capacity * 1800)} (experimental)`;
     record.estimated_inverter_kw = `${(capacity / 1.4).toFixed(2)}-${capacity.toFixed(2)} (experimental)`;
-    record.estimated_battery_kwh = "Requires load data";
-    record.estimate_basis = "Experimental mask area × 1.7 m²/panel × 400 W/module assumption; not verified";
+    record.estimated_battery_kwh = indicativeBatteryScenario(capacity);
+    record.estimate_basis = "Experimental mask area × 1.7 m²/panel × 400 W/module assumption; battery scenario uses 1.25-2.5 kWh per kWp as an indicative assumption; load data required for final sizing; not verified";
   } else if (!hasGooglePotential) {
     record.panel_size_w = "Not calculated";
     record.panel_count = "Not calculated";
@@ -1410,6 +1419,7 @@ function attachSolarModelResult(result, imageName, targetRecord = null) {
     record.estimated_battery_kwh = "Requires load data";
     record.estimate_basis = "Model result did not include usable area and mask measurements";
   }
+  if (hasGooglePotential) record.estimated_battery_kwh = indicativeBatteryScenario(Number(record.pv_capacity_kwp));
   record.model_pv_result = prediction.pv_detected ? "PV-like pixels detected" : "No threshold crossing";
   record.model_mask_area_fraction = prediction.mask_area_fraction == null ? "Unknown" : `${(prediction.mask_area_fraction * 100).toFixed(2)}%`;
   record.model_experimental_score = prediction.experimental_score == null ? "Unknown" : prediction.experimental_score;

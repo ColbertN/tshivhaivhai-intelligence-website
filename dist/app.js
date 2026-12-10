@@ -3,6 +3,35 @@ document.documentElement.classList.add("js");
 const isLocalPreview = ["localhost", "127.0.0.1"].includes(window.location.hostname);
 const configuredApiUrl = window.TSHIVHAIVHAI_API_URL || window.SOLAR_API_BASE_URL || "";
 const API_BASE_URL = configuredApiUrl || (isLocalPreview ? "http://localhost:4100" : null);
+const OSM_OVERPASS_ENDPOINTS = [
+  // Africa extract with browser CORS support; updated daily from OSM.
+  "https://ovp.dresel.systems/api-af/interpreter",
+  "https://overpass.private.coffee/api/interpreter",
+  "https://overpass-api.de/api/interpreter"
+];
+
+async function fetchOverpassJson(query, timeoutMs = 20000) {
+  let lastError = new Error("No OpenStreetMap query service was available.");
+  for (const endpoint of OSM_OVERPASS_ENDPOINTS) {
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const response = await fetch(`${endpoint}?data=${encodeURIComponent(query)}`, {
+        headers: { Accept: "application/json" },
+        signal: controller.signal
+      });
+      if (!response.ok) throw new Error(`OpenStreetMap service returned ${response.status}.`);
+      const payload = await response.json();
+      if (!Array.isArray(payload.elements)) throw new Error("OpenStreetMap returned an invalid response.");
+      return payload;
+    } catch (error) {
+      lastError = error;
+    } finally {
+      window.clearTimeout(timeout);
+    }
+  }
+  throw lastError;
+}
 const menuToggle = document.querySelector(".menu-toggle");
 const siteNav = document.querySelector(".site-nav");
 const productToggle = document.querySelector(".product-toggle");
@@ -783,9 +812,7 @@ async function loadOpenStreetMapFeatures(latitude, longitude) {
   const east = (longitude + delta).toFixed(5);
   const query = `[out:json][timeout:20];(nwr["generator:source"="solar"](${south},${west},${north},${east});nwr["man_made"="water_tank"](${south},${west},${north},${east});nwr["water"="tank"](${south},${west},${north},${east});nwr["leisure"="swimming_pool"](${south},${west},${north},${east}););out center;`;
   try {
-    const response = await fetch(`https://overpass-api.de/api/interpreter?data=${encodeURIComponent(query)}`, { headers: { Accept: "application/json" } });
-    if (!response.ok) throw new Error("OpenStreetMap feature service unavailable");
-    const payload = await response.json();
+    const payload = await fetchOverpassJson(query);
     (payload.elements || []).forEach((element) => {
       const tags = element.tags || {};
       const point = element.lat !== undefined
@@ -917,17 +944,13 @@ async function loadOpenStreetMapBuildings(latitude, longitude) {
     try {
       const delta = 0.003;
       const query = `[out:json][timeout:20];way["building"](${(latitude - delta).toFixed(5)},${(longitude - delta).toFixed(5)},${(latitude + delta).toFixed(5)},${(longitude + delta).toFixed(5)});out geom;`;
-      const response = await fetch(`https://overpass-api.de/api/interpreter?data=${encodeURIComponent(query)}`, {
-        headers: { Accept: "application/json" }
-      });
-      if (!response.ok) throw new Error("OpenStreetMap building service unavailable");
-      const payload = await response.json();
+      const payload = await fetchOverpassJson(query);
       const features = (payload.elements || []).filter((element) => Array.isArray(element.geometry) && element.geometry.length >= 3).map((element) => ({
         id: element.id,
         properties: {},
         geometry: { type: "Polygon", coordinates: [element.geometry.map((point) => [point.lon, point.lat])] }
       })).slice(0, 250);
-      drawFeatures(features, "OSM");
+      drawFeatures(features, "OSM Africa");
       setSolarMapMessage(features.length ? `${features.length} OSM building footprints` : "No mapped buildings at this zoom", false);
     } catch (fallbackError) {
       setSolarMapMessage("Building footprints unavailable; map location is still live", false);

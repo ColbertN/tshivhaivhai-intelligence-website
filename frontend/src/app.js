@@ -411,8 +411,10 @@ function solarRecordRows(record) {
     ["Feature type", record.feature_type],
     ["Property type", record.property_segment],
     ["Solar panels", record.solar_panel_presence],
+    ["Solar thermal/geyser screening", record.solar_thermal_candidate],
     ["Panel size (W/module, potential)", record.panel_size_w],
     ["Panel count (potential)", record.panel_count],
+    ["Experimental panel count (model estimate)", record.model_estimated_panel_count],
     ["PV capacity (kWp, potential)", record.pv_capacity_kwp],
     ["Usable roof area (m², potential)", record.max_array_area_m2],
     ["Whole roof area (m²)", record.whole_roof_area_m2],
@@ -568,7 +570,7 @@ function restoreSolarLayer(child) {
 function downloadSolarSelectedCsv() {
   const records = solarSelectedRecords.map((item) => item.record);
   if (!records.length) return;
-  const columns = ["record_code", "province", "town", "suburb", "latitude", "longitude", "feature_type", "property_segment", "solar_panel_presence", "panel_size_w", "panel_count", "pv_capacity_kwp", "max_array_area_m2", "whole_roof_area_m2", "max_sunshine_hours_per_year", "estimated_annual_generation_kwh", "estimated_inverter_kw", "estimated_battery_kwh", "estimate_basis", "jojo_tank_presence", "tank_size_litres", "pool_presence", "building_area_m2", "model_pv_result", "model_mask_area_fraction", "model_experimental_score", "model_image_name", "source", "verification_status"];
+  const columns = ["record_code", "province", "town", "suburb", "latitude", "longitude", "feature_type", "property_segment", "solar_panel_presence", "solar_thermal_candidate", "panel_size_w", "panel_count", "model_estimated_panel_count", "pv_capacity_kwp", "max_array_area_m2", "whole_roof_area_m2", "max_sunshine_hours_per_year", "estimated_annual_generation_kwh", "estimated_inverter_kw", "estimated_battery_kwh", "estimate_basis", "jojo_tank_presence", "tank_size_litres", "pool_presence", "building_area_m2", "model_pv_result", "model_mask_area_fraction", "model_experimental_score", "model_image_name", "source", "verification_status"];
   const csv = [columns.join(","), ...records.map((record) => columns.map((column) => solarCsvValue(record[column])).join(","))].join("\r\n") + "\r\n";
   const blob = new Blob(["\ufeff", csv], { type: "text/csv;charset=utf-8" });
   const url = URL.createObjectURL(blob);
@@ -728,8 +730,10 @@ function drawDetectedSolarArrays(detectedArrays, solarPotential = {}) {
         feature_type: "Detected rooftop PV array",
         property_segment: solarPropertySegmentLabel(),
         solar_panel_presence: "Yes - Google detected array",
+        solar_thermal_candidate: "Not assessed",
         panel_size_w: item.panelCapacityWatts || item.panel_capacity_watts || solarPotential.panel_capacity_watts || "Unknown",
         panel_count: item.panelCount || item.panel_count || "Unknown",
+        model_estimated_panel_count: "Not calculated",
         pv_capacity_kwp: item.capacityWatts ? (Number(item.capacityWatts) / 1000).toFixed(2) : "Unknown",
         jojo_tank_presence: "Not assessed",
         tank_size_litres: "Unknown",
@@ -835,8 +839,10 @@ async function loadOpenStreetMapFeatures(latitude, longitude) {
         feature_type: label,
         property_segment: solarPropertySegmentLabel(),
         solar_panel_presence: kind === "solar" ? "Mapped feature (OSM)" : "Not assessed",
+        solar_thermal_candidate: "Not assessed",
         panel_size_w: tags["generator:output:electricity"] || tags["solar:panel_w"] || "Unknown",
         panel_count: tags["solar:panels"] || tags.panel_count || "Unknown",
+        model_estimated_panel_count: "Not calculated",
         pv_capacity_kwp: "Unknown",
         jojo_tank_presence: kind === "tank" ? "Mapped feature (OSM)" : "Not assessed",
         tank_size_litres: kind === "tank" ? (tags.capacity || tags["tank:capacity"] || tags["water:capacity"] || "Unknown") : "Unknown",
@@ -903,8 +909,10 @@ async function loadOpenStreetMapBuildings(latitude, longitude) {
         feature_type: "Building footprint",
         property_segment: solarPropertySegmentLabel(),
         solar_panel_presence: "Not assessed",
+        solar_thermal_candidate: "Not assessed",
         panel_size_w: "Unknown",
         panel_count: "Unknown",
+        model_estimated_panel_count: "Not calculated",
         pv_capacity_kwp: "Unknown",
         jojo_tank_presence: "Not assessed",
         tank_size_litres: "Unknown",
@@ -1348,6 +1356,24 @@ function showSolarModelResult(result, inputDataUrl) {
   document.querySelector("#solar-model-message").textContent = result.warning || "Experimental prediction returned.";
 }
 
+function classifySolarThermalCandidate(detected, estimatedPanelCount) {
+  if (!detected || !Number.isFinite(estimatedPanelCount)) return "Not assessed";
+  if (estimatedPanelCount >= 1 && estimatedPanelCount <= 3) {
+    return "Possible solar thermal / geyser (low confidence; review required)";
+  }
+  return "No low-count thermal cue";
+}
+
+function updateSolarThermalSummary(record) {
+  const thermalScore = document.querySelector("#solar-thermal-score");
+  if (!thermalScore) return;
+  const candidate = String(record?.solar_thermal_candidate || "");
+  const detected = String(record?.model_pv_result || "") === "PV-like pixels detected";
+  const possible = candidate.startsWith("Possible solar thermal");
+  thermalScore.textContent = possible ? "Possible geyser" : detected ? "Not indicated" : "Not assessed";
+  setSolarBar("#solar-thermal-bar", possible ? 25 : 0);
+}
+
 function attachSolarModelResult(result, imageName, targetRecord = null) {
   const record = targetRecord || (solarSelectedRecords.length === 1 ? solarSelectedRecords[0].record : null);
   if (!record) return false;
@@ -1359,8 +1385,13 @@ function attachSolarModelResult(result, imageName, targetRecord = null) {
   const hasGooglePotential = String(record.estimate_basis || "").startsWith("Google Solar roof-potential");
   const buildingArea = Number(record.building_area_m2);
   const maskFraction = Number(prediction.mask_area_fraction);
+  const experimentalPanelCount = Number.isFinite(buildingArea) && buildingArea > 0 && Number.isFinite(maskFraction) && maskFraction > 0
+    ? Math.max(1, Math.round((buildingArea * maskFraction) / 1.7))
+    : null;
+  record.model_estimated_panel_count = experimentalPanelCount === null ? "Not calculated" : `${experimentalPanelCount} (experimental mask estimate)`;
+  record.solar_thermal_candidate = classifySolarThermalCandidate(detected, experimentalPanelCount);
   if (!hasGooglePotential && Number.isFinite(buildingArea) && buildingArea > 0 && Number.isFinite(maskFraction) && maskFraction > 0) {
-    const panelCount = Math.max(1, Math.round((buildingArea * maskFraction) / 1.7));
+    const panelCount = experimentalPanelCount;
     const panelWatts = 400;
     const capacity = panelCount * panelWatts / 1000;
     record.panel_size_w = `${panelWatts} (assumption)`;
@@ -1386,6 +1417,7 @@ function attachSolarModelResult(result, imageName, targetRecord = null) {
   record.verification_status = automatic
     ? "Google Solar RGB imagery + experimental BDAPPV/IGN baseline; review required"
     : "User-supplied image + experimental BDAPPV/IGN baseline; review required";
+  updateSolarThermalSummary(record);
   if (solarSelectedRecords.length === 1) renderSolarSelectedRecord(record);
   else renderSolarSelectedRecords(solarSelectedRecords.map((item) => item.record));
   const status = document.querySelector("#solar-output-status");

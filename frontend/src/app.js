@@ -1,7 +1,8 @@
 document.documentElement.classList.add("js");
 
 const isLocalPreview = ["localhost", "127.0.0.1"].includes(window.location.hostname);
-const API_BASE_URL = window.TSHIVHAIVHAI_API_URL || (isLocalPreview ? "http://localhost:4100" : null);
+const configuredApiUrl = window.TSHIVHAIVHAI_API_URL || window.SOLAR_API_BASE_URL || "";
+const API_BASE_URL = configuredApiUrl || (isLocalPreview ? "http://localhost:4100" : null);
 const menuToggle = document.querySelector(".menu-toggle");
 const siteNav = document.querySelector(".site-nav");
 const productToggle = document.querySelector(".product-toggle");
@@ -294,7 +295,14 @@ function solarLocationContext() {
   const province = provinceIndex >= 0 ? provinces.find((item) => parts[provinceIndex].toLowerCase().includes(item.toLowerCase())) : "Gauteng";
   const suburb = parts[0] || "Unknown";
   const town = parts[Math.max(0, provinceIndex > 0 ? provinceIndex - 1 : 1)] || suburb || "Unknown";
-  return { province, town, suburb };
+  return { province, town, suburb, property_segment: solarPropertySegmentLabel() };
+}
+
+function solarPropertySegmentLabel() {
+  const value = document.querySelector("#solar-site-type")?.value || "residential";
+  if (value === "commercial") return "Commercial (working classification)";
+  if (value === "mixed") return "Mixed area (working classification)";
+  return "Residential (working classification)";
 }
 
 function solarCsvValue(value) {
@@ -371,10 +379,18 @@ function solarRecordRows(record) {
     ["Latitude", record.latitude],
     ["Longitude", record.longitude],
     ["Feature type", record.feature_type],
+    ["Property type", record.property_segment],
     ["Solar panels", record.solar_panel_presence],
-    ["Panel size (W/module)", record.panel_size_w],
-    ["Panel count", record.panel_count],
-    ["PV capacity (kWp)", record.pv_capacity_kwp],
+    ["Panel size (W/module, potential)", record.panel_size_w],
+    ["Panel count (potential)", record.panel_count],
+    ["PV capacity (kWp, potential)", record.pv_capacity_kwp],
+    ["Usable roof area (m², potential)", record.max_array_area_m2],
+    ["Whole roof area (m²)", record.whole_roof_area_m2],
+    ["Sunshine hours/year", record.max_sunshine_hours_per_year],
+    ["Annual generation estimate", record.estimated_annual_generation_kwh],
+    ["Inverter estimate (kW)", record.estimated_inverter_kw],
+    ["Battery estimate (kWh)", record.estimated_battery_kwh],
+    ["Estimate basis", record.estimate_basis],
     ["JoJo / water tank", record.jojo_tank_presence],
     ["Tank size", record.tank_size_litres],
     ["Swimming pool", record.pool_presence],
@@ -522,7 +538,7 @@ function restoreSolarLayer(child) {
 function downloadSolarSelectedCsv() {
   const records = solarSelectedRecords.map((item) => item.record);
   if (!records.length) return;
-  const columns = ["record_code", "province", "town", "suburb", "latitude", "longitude", "feature_type", "solar_panel_presence", "panel_size_w", "panel_count", "pv_capacity_kwp", "jojo_tank_presence", "tank_size_litres", "pool_presence", "building_area_m2", "model_pv_result", "model_mask_area_fraction", "model_experimental_score", "model_image_name", "source", "verification_status"];
+  const columns = ["record_code", "province", "town", "suburb", "latitude", "longitude", "feature_type", "property_segment", "solar_panel_presence", "panel_size_w", "panel_count", "pv_capacity_kwp", "max_array_area_m2", "whole_roof_area_m2", "max_sunshine_hours_per_year", "estimated_annual_generation_kwh", "estimated_inverter_kw", "estimated_battery_kwh", "estimate_basis", "jojo_tank_presence", "tank_size_litres", "pool_presence", "building_area_m2", "model_pv_result", "model_mask_area_fraction", "model_experimental_score", "model_image_name", "source", "verification_status"];
   const csv = [columns.join(","), ...records.map((record) => columns.map((column) => solarCsvValue(record[column])).join(","))].join("\r\n") + "\r\n";
   const blob = new Blob(["\ufeff", csv], { type: "text/csv;charset=utf-8" });
   const url = URL.createObjectURL(blob);
@@ -680,6 +696,7 @@ function drawDetectedSolarArrays(detectedArrays, solarPotential = {}) {
         latitude: point.latitude,
         longitude: point.longitude,
         feature_type: "Detected rooftop PV array",
+        property_segment: solarPropertySegmentLabel(),
         solar_panel_presence: "Yes - Google detected array",
         panel_size_w: item.panelCapacityWatts || item.panel_capacity_watts || solarPotential.panel_capacity_watts || "Unknown",
         panel_count: item.panelCount || item.panel_count || "Unknown",
@@ -688,6 +705,10 @@ function drawDetectedSolarArrays(detectedArrays, solarPotential = {}) {
         tank_size_litres: "Unknown",
         pool_presence: "Not assessed",
         building_area_m2: "Unknown",
+        estimated_annual_generation_kwh: "Not calculated",
+        estimated_inverter_kw: "Not calculated",
+        estimated_battery_kwh: "Requires load data",
+        estimate_basis: "Google detected array; installed specifications not verified",
         source: "Google Solar API",
         verification_status: "Google detected rooftop array; installed specifications are not verified"
       }, layer);
@@ -784,6 +805,7 @@ async function loadOpenStreetMapFeatures(latitude, longitude) {
         latitude: Number(point[0]).toFixed(6),
         longitude: Number(point[1]).toFixed(6),
         feature_type: label,
+        property_segment: solarPropertySegmentLabel(),
         solar_panel_presence: kind === "solar" ? "Mapped feature (OSM)" : "Not assessed",
         panel_size_w: tags["generator:output:electricity"] || tags["solar:panel_w"] || "Unknown",
         panel_count: tags["solar:panels"] || tags.panel_count || "Unknown",
@@ -792,6 +814,10 @@ async function loadOpenStreetMapFeatures(latitude, longitude) {
         tank_size_litres: kind === "tank" ? (tags.capacity || tags["tank:capacity"] || tags["water:capacity"] || "Unknown") : "Unknown",
         pool_presence: kind === "pool" ? "Mapped feature (OSM)" : "Not assessed",
         building_area_m2: "Unknown",
+        estimated_annual_generation_kwh: "Not calculated",
+        estimated_inverter_kw: "Not calculated",
+        estimated_battery_kwh: "Requires load data",
+        estimate_basis: "No live roof-potential estimate attached",
         source: "OpenStreetMap",
         verification_status: "Mapped OSM feature; not independently verified from imagery"
       }, marker));
@@ -847,6 +873,7 @@ async function loadOpenStreetMapBuildings(latitude, longitude) {
         latitude: point.latitude,
         longitude: point.longitude,
         feature_type: "Building footprint",
+        property_segment: solarPropertySegmentLabel(),
         solar_panel_presence: "Not assessed",
         panel_size_w: "Unknown",
         panel_count: "Unknown",
@@ -855,6 +882,10 @@ async function loadOpenStreetMapBuildings(latitude, longitude) {
         tank_size_litres: "Unknown",
         pool_presence: "Not assessed",
         building_area_m2: Number.isFinite(area) ? area.toFixed(2) : "Unknown",
+        estimated_annual_generation_kwh: "Not calculated",
+        estimated_inverter_kw: "Not calculated",
+        estimated_battery_kwh: "Requires load data",
+        estimate_basis: "Building footprint only; no roof-potential estimate attached",
         source: label.includes("Open Buildings") ? "Google Open Buildings V3" : "OpenStreetMap",
         verification_status: "Mapped building footprint; not a solar detection"
       };
@@ -944,13 +975,22 @@ function setSolarActiveLocation(record, reverseGeocode = true) {
   if (mapLabel) mapLabel.textContent = "Selected building";
   setSolarCoordinateStatus("Selected building coordinates loaded. Exact point is now active.");
 
-  if (!reverseGeocode || !API_BASE_URL) return;
+  if (!reverseGeocode) return;
   const selectedCode = solarActiveRecordCode;
-  fetchSolarApiJson("/api/solar/google/geocode", {
-    lat: latitude.toFixed(6),
-    lng: longitude.toFixed(6)
-  }).then((payload) => {
-    const formatted = payload.results?.[0]?.formatted_address;
+  const reverseRequest = API_BASE_URL
+    ? fetchSolarApiJson("/api/solar/google/geocode", { lat: latitude.toFixed(6), lng: longitude.toFixed(6) })
+        .then((payload) => payload.results?.[0]?.formatted_address || "")
+    : fetch(`https://photon.komoot.io/reverse?lat=${encodeURIComponent(latitude)}&lon=${encodeURIComponent(longitude)}`, {
+        headers: { Accept: "application/json" }
+      })
+        .then((response) => response.ok ? response.json() : null)
+        .then((payload) => {
+          const feature = payload?.features?.[0];
+          if (!feature) return "";
+          const label = photonLabel(feature);
+          return [label.title, label.detail].filter(Boolean).join(", ");
+        });
+  reverseRequest.then((formatted) => {
     if (!formatted || solarActiveRecordCode !== selectedCode) return;
     if (solarLocationInput) solarLocationInput.value = formatted;
     if (locationLabel) locationLabel.textContent = formatted;
@@ -1052,7 +1092,7 @@ function updateSolarReadiness(location, segment, coordinates = null) {
   }
 }
 
-const solarApiBaseUrl = (window.SOLAR_API_BASE_URL || "http://127.0.0.1:4100").replace(/\/+$/, "");
+const solarApiBaseUrl = (API_BASE_URL || "").replace(/\/+$/, "");
 
 async function fetchSolarApiJson(path, params) {
   const query = new URLSearchParams(params);
@@ -1095,6 +1135,28 @@ async function fetchGoogleSolarAssessment(location, coordinates) {
   return { assessment, coordinates: resolvedCoordinates, address: resolvedAddress };
 }
 
+function applyGooglePotentialToRecord(record, result) {
+  if (!record || !result?.assessment) return;
+  const potential = result.assessment.solar_potential || {};
+  const panelCount = Number.isFinite(Number(potential.max_array_panels)) ? Number(potential.max_array_panels) : null;
+  const panelWatts = Number.isFinite(Number(potential.panel_capacity_watts)) ? Number(potential.panel_capacity_watts) : null;
+  const capacity = panelCount !== null && panelWatts !== null ? (panelCount * panelWatts) / 1000 : null;
+  const detectedArrays = result.assessment.detected_arrays?.available === true;
+  record.property_segment = solarPropertySegmentLabel();
+  record.solar_panel_presence = detectedArrays ? "Google detected array (live)" : "Roof potential available (live)";
+  record.panel_size_w = panelWatts === null ? "Not returned by Google" : panelWatts;
+  record.panel_count = panelCount === null ? "Not returned by Google" : panelCount;
+  record.pv_capacity_kwp = capacity === null ? "Not returned by Google" : capacity.toFixed(2);
+  record.max_array_area_m2 = potential.max_array_area_m2 === null || potential.max_array_area_m2 === undefined ? "Not returned by Google" : Number(potential.max_array_area_m2).toFixed(2);
+  record.whole_roof_area_m2 = potential.whole_roof_area_m2 === null || potential.whole_roof_area_m2 === undefined ? "Not returned by Google" : Number(potential.whole_roof_area_m2).toFixed(2);
+  record.max_sunshine_hours_per_year = potential.max_sunshine_hours_per_year === null || potential.max_sunshine_hours_per_year === undefined ? "Not returned by Google" : Number(potential.max_sunshine_hours_per_year).toFixed(1);
+  record.estimated_annual_generation_kwh = capacity === null ? "Not calculated" : `${Math.round(capacity * 1400)}-${Math.round(capacity * 1800)}`;
+  record.estimated_inverter_kw = capacity === null ? "Not calculated" : `${(capacity / 1.4).toFixed(2)}-${capacity.toFixed(2)}`;
+  record.estimated_battery_kwh = "Requires load data";
+  record.estimate_basis = "Google Solar roof-potential estimate; not installed-system verification";
+  if (potential.building_area_m2 !== null && potential.building_area_m2 !== undefined) record.building_area_m2 = Number(potential.building_area_m2).toFixed(2);
+}
+
 function applyGoogleSolarAssessment(result, segment, preserveSelection = false) {
   const payload = result.assessment;
   loadGoogleSolarRgbImagery(result.coordinates);
@@ -1107,6 +1169,12 @@ function applyGoogleSolarAssessment(result, segment, preserveSelection = false) 
   const captureDate = payload.imagery?.capture_date
     ? ` captured ${payload.imagery.capture_date.year}-${String(payload.imagery.capture_date.month).padStart(2, "0")}-${String(payload.imagery.capture_date.day).padStart(2, "0")}`
     : "";
+
+  const selectedRecord = preserveSelection && solarSelectedRecords.length === 1 ? solarSelectedRecords[0]?.record : null;
+  if (selectedRecord) {
+    applyGooglePotentialToRecord(selectedRecord, result);
+    renderSolarSelectedRecord(selectedRecord);
+  }
 
   if (!preserveSelection) updateSolarReadiness(result.address, segment, result.coordinates);
   else {
@@ -1260,9 +1328,30 @@ function attachSolarModelResult(result, imageName, targetRecord = null) {
   const detected = Boolean(prediction.pv_detected);
   const automatic = String(imageName || "").startsWith("google-solar-");
   record.solar_panel_presence = detected ? "PV-like pixels detected (experimental)" : "No PV-like pixels detected (experimental)";
-  record.panel_size_w = "Not estimated by baseline";
-  record.panel_count = "Not estimated by baseline";
-  record.pv_capacity_kwp = "Not estimated by baseline";
+  record.property_segment = record.property_segment || solarPropertySegmentLabel();
+  const hasGooglePotential = String(record.estimate_basis || "").startsWith("Google Solar roof-potential");
+  const buildingArea = Number(record.building_area_m2);
+  const maskFraction = Number(prediction.mask_area_fraction);
+  if (!hasGooglePotential && Number.isFinite(buildingArea) && buildingArea > 0 && Number.isFinite(maskFraction) && maskFraction > 0) {
+    const panelCount = Math.max(1, Math.round((buildingArea * maskFraction) / 1.7));
+    const panelWatts = 400;
+    const capacity = panelCount * panelWatts / 1000;
+    record.panel_size_w = `${panelWatts} (assumption)`;
+    record.panel_count = `${panelCount} (experimental mask estimate)`;
+    record.pv_capacity_kwp = `${capacity.toFixed(2)} (experimental)`;
+    record.estimated_annual_generation_kwh = `${Math.round(capacity * 1400)}-${Math.round(capacity * 1800)} (experimental)`;
+    record.estimated_inverter_kw = `${(capacity / 1.4).toFixed(2)}-${capacity.toFixed(2)} (experimental)`;
+    record.estimated_battery_kwh = "Requires load data";
+    record.estimate_basis = "Experimental mask area × 1.7 m²/panel × 400 W/module assumption; not verified";
+  } else if (!hasGooglePotential) {
+    record.panel_size_w = "Not calculated";
+    record.panel_count = "Not calculated";
+    record.pv_capacity_kwp = "Not calculated";
+    record.estimated_annual_generation_kwh = "Not calculated";
+    record.estimated_inverter_kw = "Not calculated";
+    record.estimated_battery_kwh = "Requires load data";
+    record.estimate_basis = "Model result did not include usable area and mask measurements";
+  }
   record.model_pv_result = prediction.pv_detected ? "PV-like pixels detected" : "No threshold crossing";
   record.model_mask_area_fraction = prediction.mask_area_fraction == null ? "Unknown" : `${(prediction.mask_area_fraction * 100).toFixed(2)}%`;
   record.model_experimental_score = prediction.experimental_score == null ? "Unknown" : prediction.experimental_score;

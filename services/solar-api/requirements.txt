@@ -1,0 +1,8 @@
+# Machine-learning dependencies for the first PV segmentation baseline.
+# Install in a dedicated environment; use the official PyTorch selector if a
+# CUDA-enabled machine is available.
+numpy
+pillow
+torch
+# Required for georeferenced GeoTIFF crops and building/pixel intersection.
+rasterio

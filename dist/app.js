@@ -2,7 +2,8 @@ document.documentElement.classList.add("js");
 
 const isLocalPreview = ["localhost", "127.0.0.1"].includes(window.location.hostname);
 const configuredApiUrl = window.TSHIVHAIVHAI_API_URL || window.SOLAR_API_BASE_URL || "";
-const API_BASE_URL = configuredApiUrl || (isLocalPreview ? "http://localhost:4100" : null);
+const publicApiUrl = "https://tshivhaivhai-solar-api.onrender.com";
+const API_BASE_URL = configuredApiUrl || (isLocalPreview ? "http://localhost:4100" : publicApiUrl);
 const OSM_OVERPASS_ENDPOINTS = [
   // Africa extract with browser CORS support; updated daily from OSM.
   "https://ovp.dresel.systems/api-af/interpreter",
@@ -1318,8 +1319,8 @@ async function loadSolarModelStatus() {
   const message = document.querySelector("#solar-model-message");
   if (!status || !message) return;
   if (!API_BASE_URL) {
-    status.textContent = "Local API required";
-    message.textContent = "The public static page cannot run the model by itself. Start the Solar Intelligence API locally or configure TSHIVHAIVHAI_API_URL.";
+    status.textContent = "Analysis API required";
+    message.textContent = "The solar analysis service is not configured for this page.";
     return;
   }
   try {
@@ -1331,7 +1332,7 @@ async function loadSolarModelStatus() {
       : result.load_error || "Install the ML requirements and place the trained checkpoint in models/.";
   } catch (error) {
     status.textContent = "API unavailable";
-    message.textContent = "Start the Solar Intelligence API before running the model.";
+    message.textContent = "The public solar analysis service is not responding. Please try again shortly.";
   }
 }
 
@@ -1500,7 +1501,7 @@ async function runSolarModelAutomatically() {
 async function runSolarModel() {
   const message = document.querySelector("#solar-model-message");
   if (!solarModelFile || !API_BASE_URL) {
-    message.textContent = "Select an image and make sure the local model API is running.";
+    message.textContent = "Select an image and make sure the solar analysis API is available.";
     return;
   }
   solarModelRun.disabled = true;

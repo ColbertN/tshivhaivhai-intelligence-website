@@ -10,6 +10,7 @@ from __future__ import annotations
 import base64
 import io
 import math
+import os
 from pathlib import Path
 
 
@@ -92,10 +93,20 @@ def _model_instance():
         # This is a locally generated checkpoint, not an untrusted download.
         # PyTorch 2.6+ defaults to weights_only=True, which rejects the pathlib
         # metadata saved by our training script.
+        # The checkpoint was originally created on Windows and may contain a
+        # pathlib.WindowsPath in its metadata. Render runs Linux, where
+        # unpickling that concrete path class raises before model loading.
+        import pathlib
+        original_windows_path = pathlib.WindowsPath
+        if os.name != "nt":
+            pathlib.WindowsPath = pathlib.PosixPath
         try:
-            payload = torch.load(CHECKPOINT_PATH, map_location="cpu", weights_only=False)
-        except TypeError:  # Compatibility with older PyTorch versions.
-            payload = torch.load(CHECKPOINT_PATH, map_location="cpu")
+            try:
+                payload = torch.load(CHECKPOINT_PATH, map_location="cpu", weights_only=False)
+            except TypeError:  # Compatibility with older PyTorch versions.
+                payload = torch.load(CHECKPOINT_PATH, map_location="cpu")
+        finally:
+            pathlib.WindowsPath = original_windows_path
         config = payload.get("config", {})
         base_channels = int(config.get("base_channels", 8))
         model = _build_model(nn, base_channels)

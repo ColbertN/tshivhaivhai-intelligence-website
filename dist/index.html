@@ -4,15 +4,16 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#111827" />
-    <meta name="description" content="Tshivhaivhai Intelligence builds synthetic data and simulation tools for trusted African financial intelligence." />
-    <meta property="og:title" content="Tshivhaivhai Intelligence | Synthetic data. Real intelligence." />
+    <meta name="description" content="Tshivhaivhai Intelligence builds trusted African data products for financial services, sustainability, energy and infrastructure." />
+    <meta property="og:title" content="Tshivhaivhai Intelligence | Open data. Responsible intelligence." />
     <meta property="og:description" content="South African AI and data infrastructure for the next generation of financial systems." />
     <meta property="og:type" content="website" />
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="styles.css" />
-    <title>Tshivhaivhai Intelligence | Synthetic data. Real intelligence.</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+    <link rel="stylesheet" href="styles.css?v=20261209-scroll" />
+    <title>Tshivhaivhai Intelligence | Open data. Responsible intelligence.</title>
   </head>
-  <body>
+  <body class="home-page">
     <div class="page-noise" aria-hidden="true"></div>
     <header class="site-header" id="top">
       <div class="container header-inner">
@@ -30,10 +31,13 @@
         </button>
 
         <nav class="site-nav" id="site-nav" aria-label="Main navigation">
+          <a class="is-current" href="#top">Home</a>
           <a href="#platform">Platform</a>
+          <a href="data.html">Data</a>
           <a href="#vision">Vision</a>
           <a href="#trust">Trust</a>
-          <a href="#about">Company</a>
+          <a href="#about">About</a>
+          <a href="#credentials">Credentials</a>
           <a class="button button-small" href="#contact">Start a conversation</a>
         </nav>
       </div>
@@ -45,10 +49,10 @@
           <div class="hero-copy reveal">
             <p class="eyebrow"><span class="eyebrow-line"></span> South African AI &amp; data infrastructure</p>
             <h1>Build with data you can <em>trust.</em></h1>
-            <p class="hero-lede">Tshivhaivhai Intelligence builds synthetic data and simulation tools that help financial innovators develop, test and scale AI with greater speed, control and local relevance.</p>
+            <p class="hero-lede">Tshivhaivhai Intelligence builds open, responsible data products that help organisations understand complex African systems, starting with financial intelligence, sustainability and Solar Intelligence.</p>
             <div class="hero-actions">
               <a class="button button-gold" href="#platform">Explore the platform</a>
-              <a class="text-link text-link-light" href="#vision">See the long-term vision</a>
+              <a class="text-link text-link-light" href="data.html">Explore data products</a>
             </div>
             <div class="hero-status"><span class="status-dot"></span> Based in South Africa <span class="status-divider">Â·</span> Building for Africa</div>
           </div>
@@ -115,6 +119,165 @@
         </div>
       </section>
 
+      <section class="section section-mist industry-landing-teaser">
+        <div class="container industry-landing-teaser-inner">
+          <div>
+            <p class="eyebrow eyebrow-dark"><span class="eyebrow-line"></span> Choose your area</p>
+            <h2>Explore the intelligence that matters to <em>your work.</em></h2>
+            <p class="section-lede">Tshivhaivhai Intelligence develops focused data products for different industries. Open Sustainability only if energy, climate or ESG intelligence is relevant to you.</p>
+          </div>
+          <a class="button button-dark" href="sustainability.html">Explore Sustainability</a>
+        </div>
+      </section>
+
+      <section class="section section-mist" id="sustainability">
+        <div class="container">
+          <div class="section-intro reveal">
+            <p class="eyebrow eyebrow-dark"><span class="eyebrow-line"></span> Sustainability intelligence</p>
+            <div>
+              <h2>Data products for a more <em>sustainable Africa.</em></h2>
+              <p class="section-lede">Explore the sustainability data products we are building for energy, climate, ESG and resilient infrastructure decisions.</p>
+            </div>
+          </div>
+
+          <div class="industry-grid">
+            <article class="industry-card industry-card-featured reveal">
+              <div class="card-index">01 / SUSTAINABILITY</div>
+              <div class="industry-symbol">âŒ</div>
+              <h3>Solar &amp; energy intelligence</h3>
+              <p>Map probable rooftop solar assets, distinguish photovoltaic systems from solar thermal installations and create evidence-led market intelligence for solar businesses.</p>
+              <div class="industry-data-list"><span>Gauteng pilot</span><span>Asset probabilities</span><span>Capacity ranges</span></div>
+              <a class="text-link" href="#solar-demo">Open Solar Intelligence</a>
+            </article>
+            <article class="industry-card reveal reveal-delay-short">
+              <div class="card-index">02 / CLIMATE &amp; ESG</div>
+              <div class="industry-symbol industry-symbol-teal">â—Œ</div>
+              <h3>ESG &amp; sustainability data</h3>
+              <p>Connect energy, emissions, climate and operational data into transparent datasets that help organisations measure progress and test scenarios.</p>
+              <div class="industry-data-list"><span>Energy baselines</span><span>Climate scenarios</span><span>Data readiness</span></div>
+              <button class="text-link product-toggle" type="button" aria-expanded="false" aria-controls="sustainability-products">View available data products</button>
+            </article>
+            <article class="industry-card reveal reveal-delay">
+              <div class="card-index">03 / FINANCE</div>
+              <div class="industry-symbol industry-symbol-gold">âœ¦</div>
+              <h3>Financial intelligence</h3>
+              <p>Use synthetic data, simulation and responsible modelling to explore financial behaviour without exposing sensitive production records.</p>
+              <div class="industry-data-list"><span>Risk &amp; AML</span><span>Simulation</span><span>Model validation</span></div>
+              <a class="text-link" href="#platform">See the foundation</a>
+            </article>
+            <article class="industry-card reveal reveal-delay-short">
+              <div class="card-index">04 / INFRASTRUCTURE</div>
+              <div class="industry-symbol industry-symbol-blue">â–¡</div>
+              <h3>Built environment &amp; infrastructure</h3>
+              <p>Turn property, mobility, utility and regional data into structured intelligence for planning, investment and resilient infrastructure.</p>
+              <div class="industry-data-list"><span>Asset registers</span><span>Spatial data</span><span>Opportunity mapping</span></div>
+              <a class="text-link" href="#contact">Build with us</a>
+            </article>
+          </div>
+
+          <div class="sustainability-products" id="sustainability-products" aria-hidden="true">
+            <div class="sustainability-products-head">
+              <div>
+                <p class="eyebrow eyebrow-dark"><span class="eyebrow-line"></span> Product catalogue</p>
+                <h3>Available sustainability data products</h3>
+              </div>
+              <p>Each product is released with its evidence status, source record and intended use.</p>
+            </div>
+            <div class="product-catalog-grid">
+              <article class="product-catalog-card product-catalog-card-featured">
+                <span class="product-status">Prototype available</span>
+                <h4>Solar Intelligence</h4>
+                <p>Gauteng building intelligence for solar adoption, rooftop classification and market opportunity analysis.</p>
+                <div class="industry-data-list"><span>OSM buildings</span><span>Gauteng pilot</span><span>Evidence-led</span></div>
+                <a class="text-link" href="#solar-demo">Open the demo</a>
+              </article>
+              <article class="product-catalog-card">
+                <span class="product-status">In development</span>
+                <h4>Energy baseline data</h4>
+                <p>Structured energy and asset baselines for organisations planning efficiency, renewable energy and resilience programmes.</p>
+                <div class="industry-data-list"><span>Energy profiles</span><span>Asset registers</span><span>Scenario inputs</span></div>
+                <a class="text-link" href="#contact">Discuss a dataset</a>
+              </article>
+              <article class="product-catalog-card">
+                <span class="product-status">Research product</span>
+                <h4>Climate &amp; ESG evidence layer</h4>
+                <p>Transparent data structures that connect climate indicators, operational metrics and sustainability reporting needs.</p>
+                <div class="industry-data-list"><span>Climate indicators</span><span>ESG evidence</span><span>Data readiness</span></div>
+                <a class="text-link" href="#contact">Start a conversation</a>
+              </article>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section section-ink solar-demo-section" id="solar-demo">
+        <div class="container">
+          <div class="section-intro solar-demo-intro reveal">
+            <p class="eyebrow"><span class="eyebrow-line"></span> Solar Intelligence / Gauteng pilot</p>
+            <div>
+              <h2>Test the first <em>data product.</em></h2>
+              <p class="section-lede">Enter a Gauteng location to see the open-data pilot status. The system will only publish a solar result after real imagery, provenance and reviewed labels are available.</p>
+            </div>
+          </div>
+
+          <div class="solar-demo-grid">
+            <div class="solar-demo-panel reveal">
+              <div class="card-index">OPEN-DATA PILOT / GAUTENG</div>
+              <div class="solar-panel-heading">
+                <span class="solar-panel-mark">âœ¦</span>
+                <div><h3>Check data readiness</h3><p>Use a suburb, municipality or area name.</p></div>
+              </div>
+              <form class="solar-demo-form" id="solar-demo-form">
+                <div class="form-row">
+                  <label for="solar-location">Gauteng location</label>
+                  <input id="solar-location" name="solar-location" type="text" value="Gauteng" placeholder="e.g. Sandton, Johannesburg" autocomplete="off" required />
+                </div>
+                <div class="form-row">
+                  <label for="solar-site-type">Property segment</label>
+                  <select id="solar-site-type" name="solar-site-type">
+                    <option value="residential">Residential</option>
+                    <option value="commercial">Commercial</option>
+                    <option value="mixed">Mixed area</option>
+                  </select>
+                </div>
+                <button class="button button-gold" type="submit">Check live solar data</button>
+              </form>
+              <p class="solar-demo-disclaimer"><span>i</span> No synthetic property values are shown here. Production results will require licensed imagery, verified labels, a validated model and a lawful privacy basis.</p>
+              <div class="solar-method-tags"><span>Open-data first</span><span>Evidence-led</span><span>Privacy-aware</span><span>OSM + Open Buildings + Sentinel-2</span></div>
+            </div>
+
+            <div class="solar-output reveal reveal-delay" aria-live="polite">
+              <div class="solar-output-topline"><span id="solar-output-status">OPEN-DATA PIPELINE STATUS</span><span class="solar-live-dot"><i></i> GAUTENG PILOT</span></div>
+              <div class="solar-map" id="solar-map" role="application" aria-label="Interactive OpenStreetMap view for the selected solar assessment location">
+                <div id="solar-map-canvas" class="solar-map-canvas"></div>
+                <div class="solar-map-label" id="solar-map-label">Select an address or coordinates</div>
+                <div class="solar-map-region">GAUTENG / SOUTH AFRICA</div>
+                <div class="solar-map-scale" id="solar-map-scale">Â© OpenStreetMap contributors</div>
+                <div class="solar-map-loading" id="solar-map-loading" hidden></div>
+              </div>
+              <div class="solar-readout">
+                <div class="solar-readout-heading"><span>Selected area</span><strong id="solar-location-label">Gauteng</strong></div>
+                <div class="solar-readout-meta"><span id="solar-municipality">Gauteng pilot Â· evidence pending</span><span id="solar-site-label">Residential segment</span></div>
+                <div class="solar-probabilities">
+                  <div class="solar-probability-row"><span>Photovoltaic (PV)</span><strong id="solar-pv-score">â€”</strong><div class="solar-bar"><i id="solar-pv-bar" style="width: 0"></i></div></div>
+                  <div class="solar-probability-row"><span>Solar thermal / geyser</span><strong id="solar-thermal-score">â€”</strong><div class="solar-bar solar-bar-teal"><i id="solar-thermal-bar" style="width: 0"></i></div></div>
+                  <div class="solar-probability-row"><span>Unknown / needs review</span><strong id="solar-unknown-score">Pending</strong><div class="solar-bar solar-bar-muted"><i id="solar-unknown-bar" style="width: 100%"></i></div></div>
+                </div>
+                <div class="solar-metric-grid">
+                  <div><span>PV capacity range</span><strong id="solar-capacity">Awaiting imagery</strong></div>
+                  <div><span>Battery scenario</span><strong id="solar-battery">Requires load data</strong></div>
+                  <div><span>Inverter scenario</span><strong id="solar-inverter">Requires load data</strong></div>
+                  <div><span>Confidence</span><strong id="solar-confidence">Not assessed</strong></div>
+                </div>
+                <div class="solar-evidence"><span>Data trail</span><p id="solar-evidence">Sources registered Â· imagery pending Â· labels pending</p></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="solar-demo-footnote reveal"><span>*</span> The public pilot deliberately withholds property probabilities until real observations are ingested and reviewed. Battery and inverter figures remain engineering scenarios requiring load, phase and backup information.</div>
+        </div>
+      </section>
+
       <section class="section section-ink split-section">
         <div class="container split-grid">
           <div class="split-copy reveal">
@@ -175,16 +338,72 @@
       </section>
 
       <section class="section section-paper" id="about">
-        <div class="container about-grid">
-          <div class="about-heading reveal"><p class="eyebrow eyebrow-dark"><span class="eyebrow-line"></span> The company</p><h2>South African by origin. <em>African by ambition.</em></h2><p>Tshivhaivhai Intelligence is building a focused path from applied AI research to useful data infrastructure.</p></div>
-          <div class="company-facts reveal reveal-delay"><div class="fact-row"><span>Company</span><strong>Tshivhaivhai Intelligence</strong></div><div class="fact-row"><span>Jurisdiction</span><strong>South Africa</strong></div><div class="fact-row"><span>Enterprise number</span><strong>2026/938665/07</strong></div><div class="fact-row"><span>Current focus</span><strong>Synthetic data &amp; simulation</strong></div><div class="fact-row"><span>Long-term ambition</span><strong>African data &amp; AI infrastructure</strong></div></div>
+        <div class="container">
+          <div class="about-section-head reveal">
+            <p class="eyebrow eyebrow-dark"><span class="eyebrow-line"></span> About the company</p>
+            <div>
+              <h2>Built on evidence. <em>Designed for impact.</em></h2>
+              <p class="section-lede">Tshivhaivhai Intelligence is a South African AI and data infrastructure company founded to turn advanced research, financial-sector experience and responsible engineering into useful intelligence for African organisations.</p>
+            </div>
+          </div>
+
+          <div class="founder-layout">
+            <div class="founder-portrait-card reveal">
+              <div class="founder-portrait-frame"><img src="assets/founder-portrait.jpg" alt="Humbulani Colbert Nekhumbe, founder of Tshivhaivhai Intelligence" /></div>
+              <div class="founder-portrait-caption"><span>Founder</span><strong>Humbulani Colbert Nekhumbe</strong></div>
+            </div>
+
+            <div class="founder-content reveal reveal-delay">
+              <p class="founder-role">Founder &amp; AI / Data Science Lead</p>
+              <h3>Technical depth with a practical understanding of regulated business.</h3>
+              <p class="founder-copy">Humbulani Colbert Nekhumbe is a South African data scientist and researcher with more than seven years of experience across banking, financial services, insurance, ESG and sustainability, credit risk, financial crime, transaction intelligence and customer analytics.</p>
+              <p class="founder-copy">His work has included machine learning, deep learning, NLP, sequence modelling, model monitoring, cloud data engineering and stakeholder-led delivery. He has worked across FNB, Capitec Bank and Discovery, most recently serving as Senior Data Scientist in FNB ESG &amp; Sustainability from January 2025 to October 2026.</p>
+
+              <div class="founder-education">
+                <div><span>Research</span><strong>PhD in Data Science, University of Johannesburg</strong><small>Hybrid simulation-driven and context-aware AML modelling in South African retail banking</small></div>
+                <div><span>Advanced study</span><strong>MSc Robotics, University of the Witwatersrand</strong><small>Reinforcement learning, optimisation and robotics</small></div>
+              </div>
+
+              <div class="expertise-list" aria-label="Founder capabilities">
+                <span>Machine learning &amp; deep learning</span>
+                <span>AML &amp; financial crime modelling</span>
+                <span>Synthetic data &amp; simulation</span>
+                <span>NLP &amp; transaction intelligence</span>
+                <span>Cloud data engineering &amp; MLOps</span>
+                <span>Model governance &amp; data storytelling</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="about-lower-grid">
+            <div class="company-facts reveal">
+              <div class="fact-row"><span>Company</span><strong>Tshivhaivhai Intelligence (Pty) Ltd</strong></div>
+              <div class="fact-row"><span>Founded / incorporated</span><strong>22 November 2026</strong></div>
+              <div class="fact-row"><span>Enterprise number</span><strong>2026/938665/07</strong></div>
+              <div class="fact-row"><span>Current focus</span><strong>Synthetic data &amp; simulation</strong></div>
+              <div class="fact-row"><span>Long-term ambition</span><strong>African data &amp; AI infrastructure</strong></div>
+              <p class="about-note"><span class="about-note-mark">&ldquo;</span> Tshivhaivhai is a Venda word used to describe something beautiful or impressive when referring to a thing. The name reflects the company&rsquo;s ambition to build technology that is useful, meaningful and made for the world.</p>
+            </div>
+
+            <div class="certificate-card reveal reveal-delay" id="credentials">
+              <div class="card-index">PUBLIC CREDENTIAL</div>
+              <div class="certificate-heading"><span class="certificate-badge">LEVEL 1</span><div><h3>B-BBEE certificate</h3><p>135% procurement recognition</p></div></div>
+              <div class="certificate-details"><div><span>Issued</span><strong>21 November 2026</strong></div><div><span>Valid through</span><strong>20 November 2027</strong></div><div><span>Ownership</span><strong>100% black-owned</strong></div></div>
+              <p class="certificate-note">The certificate was issued by CIPC on behalf of the Department of Trade, Industry and Competition.</p>
+              <a class="button button-dark" href="documents/tshivhaivhai-intelligence-bbbee-certificate.pdf" target="_blank" rel="noopener">View certificate PDF</a>
+            </div>
+          </div>
         </div>
       </section>
 
       <section class="section section-gold contact-section" id="contact">
         <div class="container contact-grid">
-          <div class="contact-copy reveal"><p class="eyebrow eyebrow-dark"><span class="eyebrow-line"></span> Start a conversation</p><h2>If your team is building with data, <em>we should talk.</em></h2><p>Tell us what you are trying to build, test or understand. The enquiry experience is ready to connect to the official company email or CRM.</p><div class="contact-note"><span>!</span><p>The public enquiry channel is being finalised while the official contact details and privacy notice are confirmed.</p></div></div>
-          <form class="contact-form reveal reveal-delay" id="contact-form">
+          <div class="contact-copy reveal"><p class="eyebrow eyebrow-dark"><span class="eyebrow-line"></span> Start a conversation</p><h2>If your team is building with data, <em>we should talk.</em></h2><p>Tell us what you are trying to build, test or understand. Your enquiry will be delivered to the founder&rsquo;s email for a direct response.</p><div class="contact-note"><span>!</span><p>Messages are sent to nekhumbecolbert3@gmail.com. Please do not include confidential financial, personal or client information.</p></div></div>
+          <form class="contact-form reveal reveal-delay" id="contact-form" action="https://formsubmit.co/nekhumbecolbert3@gmail.com" method="POST" data-delivery="formsubmit">
+            <input type="hidden" name="_subject" value="New enquiry â€” Tshivhaivhai Intelligence website" />
+            <input type="hidden" name="_next" value="https://www.tshivhaivhaiintelligence.co.za/?enquiry=sent#contact" />
+            <input type="hidden" name="_template" value="table" />
+            <input type="text" name="_honey" tabindex="-1" autocomplete="off" aria-hidden="true" class="form-honey" />
             <div class="form-row"><label for="name">Name</label><input id="name" name="name" type="text" autocomplete="name" required /></div>
             <div class="form-row"><label for="email">Work email</label><input id="email" name="email" type="email" autocomplete="email" required /></div>
             <div class="form-row"><label for="organisation">Organisation <span>(optional)</span></label><input id="organisation" name="organisation" type="text" autocomplete="organization" /></div>
@@ -201,7 +420,8 @@
       <div class="container footer-bottom"><span>Â© <span id="current-year"></span> Tshivhaivhai Intelligence</span><span>South Africa Â· Enterprise 2026/938665/07</span><span>Website in development</span></div>
     </footer>
 
-    <script src="app.js" defer></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="" defer></script>
+    <script src="app.js?v=20261209-map" defer></script>
   </body>
 </html>
 

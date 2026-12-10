@@ -34,9 +34,11 @@ QUICK START
 4. Open:
    http://localhost:5500/frontend/dist/index.html
 
-On Windows, you can also double-click START_WEBSITE.bat. It starts the server
-and opens the landing page automatically. Keep the window open while using
-the site. Press Ctrl+C in that window to stop the server.
+On Windows, you can also double-click START_WEBSITE.bat. It builds the latest
+front end, starts or reuses the Solar Intelligence API on port 4100, starts
+the website server, and opens the landing page automatically. No separate
+Solar Intelligence API launcher is required. Keep the window open while using
+the site. Press Ctrl+C in that window to stop the website server.
 
 The source page is in frontend\src. The local deployable build is in
 frontend\dist. The public Site upload is prepared in the root dist\ folder.

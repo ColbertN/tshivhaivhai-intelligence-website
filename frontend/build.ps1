@@ -7,14 +7,20 @@ $distAssetsDirectory = Join-Path $distDirectory "assets"
 
 New-Item -ItemType Directory -Force -Path $distDirectory, $distAssetsDirectory | Out-Null
 
-$html = Get-Content -LiteralPath (Join-Path $sourceDirectory "index.html") -Raw
-$html = $html.Replace("../public/favicon.svg", "favicon.svg")
-$html = $html.Replace("../public/assets/logo.png", "assets/logo.png")
-Set-Content -LiteralPath (Join-Path $distDirectory "index.html") -Value $html -Encoding utf8
+Get-ChildItem -LiteralPath $sourceDirectory -Filter "*.html" -File | ForEach-Object {
+  $html = Get-Content -LiteralPath $_.FullName -Raw
+  $html = $html.Replace("../public/favicon.svg", "favicon.svg")
+  $html = $html.Replace("../public/assets/", "assets/")
+  $html = $html.Replace("../public/documents/", "documents/")
+  Set-Content -LiteralPath (Join-Path $distDirectory $_.Name) -Value $html -Encoding utf8
+}
 
 Copy-Item -LiteralPath (Join-Path $sourceDirectory "styles.css") -Destination (Join-Path $distDirectory "styles.css") -Force
 Copy-Item -LiteralPath (Join-Path $sourceDirectory "app.js") -Destination (Join-Path $distDirectory "app.js") -Force
 Copy-Item -LiteralPath (Join-Path $publicDirectory "favicon.svg") -Destination (Join-Path $distDirectory "favicon.svg") -Force
 Copy-Item -LiteralPath (Join-Path $publicDirectory "assets\logo.png") -Destination (Join-Path $distAssetsDirectory "logo.png") -Force
+Copy-Item -LiteralPath (Join-Path $publicDirectory "assets\founder-portrait.jpg") -Destination (Join-Path $distAssetsDirectory "founder-portrait.jpg") -Force
+New-Item -ItemType Directory -Force -Path (Join-Path $distDirectory "documents") | Out-Null
+Copy-Item -LiteralPath (Join-Path $publicDirectory "documents\tshivhaivhai-intelligence-bbbee-certificate.pdf") -Destination (Join-Path $distDirectory "documents\tshivhaivhai-intelligence-bbbee-certificate.pdf") -Force
 
 Write-Output "Front end built to $distDirectory"

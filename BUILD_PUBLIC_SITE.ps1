@@ -8,11 +8,15 @@ $publicDist = Join-Path $websiteRoot "dist"
 
 & powershell -NoProfile -ExecutionPolicy Bypass -File $frontendBuild
 New-Item -ItemType Directory -Force -Path $publicDist | Out-Null
-Copy-Item -LiteralPath (Join-Path $frontendDist "index.html") -Destination (Join-Path $publicDist "index.html") -Force
+Copy-Item -Path (Join-Path $frontendDist "*.html") -Destination $publicDist -Force
 Copy-Item -LiteralPath (Join-Path $frontendDist "styles.css") -Destination (Join-Path $publicDist "styles.css") -Force
 Copy-Item -LiteralPath (Join-Path $frontendDist "app.js") -Destination (Join-Path $publicDist "app.js") -Force
 Copy-Item -LiteralPath (Join-Path $frontendDist "favicon.svg") -Destination (Join-Path $publicDist "favicon.svg") -Force
+Set-Content -LiteralPath (Join-Path $publicDist "CNAME") -Value "www.tshivhaivhaiintelligence.co.za" -Encoding ascii
 New-Item -ItemType Directory -Force -Path (Join-Path $publicDist "assets") | Out-Null
 Copy-Item -LiteralPath (Join-Path $frontendDist "assets\logo.png") -Destination (Join-Path $publicDist "assets\logo.png") -Force
+Copy-Item -LiteralPath (Join-Path $frontendDist "assets\founder-portrait.jpg") -Destination (Join-Path $publicDist "assets\founder-portrait.jpg") -Force
+New-Item -ItemType Directory -Force -Path (Join-Path $publicDist "documents") | Out-Null
+Copy-Item -LiteralPath (Join-Path $frontendDist "documents\tshivhaivhai-intelligence-bbbee-certificate.pdf") -Destination (Join-Path $publicDist "documents\tshivhaivhai-intelligence-bbbee-certificate.pdf") -Force
 
 Write-Output "Public Site build prepared at $publicDist"

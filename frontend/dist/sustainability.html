@@ -1,0 +1,149 @@
+﻿<!doctype html>
+<html lang="en-ZA">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#111827" />
+    <meta name="description" content="Tshivhaivhai Intelligence sustainability data products, including Solar Intelligence for the Gauteng pilot." />
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+    <link rel="stylesheet" href="styles.css?v=20261209-scroll" />
+    <title>Sustainability data products | Tshivhaivhai Intelligence</title>
+  </head>
+  <body class="sustainability-page">
+    <header class="site-header" id="top">
+      <div class="container header-inner">
+        <a class="brand" href="index.html" aria-label="Tshivhaivhai Intelligence home">
+          <img class="brand-mark" src="assets/logo.png" alt="" />
+          <span class="brand-lockup"><span class="brand-name">Tshivhaivhai</span><span class="brand-subtitle">Intelligence</span></span>
+        </a>
+        <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav">
+          <span class="sr-only">Open navigation</span><span></span><span></span><span></span>
+        </button>
+        <nav class="site-nav" id="site-nav" aria-label="Main navigation">
+          <a href="index.html">Home</a>
+          <a href="index.html">Platform</a>
+          <a class="is-current" href="data.html">Data</a>
+          <a href="index.html#vision">Vision</a>
+          <a href="index.html#trust">Trust</a>
+          <a href="index.html#about">About</a>
+          <a href="index.html#credentials">Credentials</a>
+          <a class="button button-small" href="index.html#contact">Start a conversation</a>
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <section class="section section-dark sustainability-hero">
+        <div class="container sustainability-hero-inner">
+          <nav class="breadcrumbs breadcrumbs-light" aria-label="Breadcrumb"><a href="index.html">Home</a><span aria-hidden="true">/</span><a href="data.html">Data</a><span aria-hidden="true">/</span><span aria-current="page">Energy, climate &amp; ESG</span></nav>
+          <p class="eyebrow"><span class="eyebrow-line"></span> Sustainability intelligence</p>
+          <h1>Data products for a more <em>sustainable Africa.</em></h1>
+          <p class="hero-lede">This is a focused product area for people working in energy, climate, ESG and resilient infrastructure. Explore only what is relevant to your work.</p>
+        </div>
+      </section>
+
+      <section class="section section-paper">
+        <div class="container">
+          <div class="section-intro reveal">
+            <p class="eyebrow eyebrow-dark"><span class="eyebrow-line"></span> Product catalogue</p>
+            <div>
+              <h2>Available sustainability <em>data products.</em></h2>
+              <p class="section-lede">Each product is presented with its evidence status, source record and intended use.</p>
+            </div>
+          </div>
+          <div class="product-catalog-grid product-catalog-grid-page">
+            <article class="product-catalog-card product-catalog-card-featured reveal">
+              <span class="product-status">Prototype available</span>
+              <h4>Solar Intelligence</h4>
+              <p>Gauteng building intelligence for solar adoption, rooftop classification and market opportunity analysis.</p>
+              <div class="industry-data-list"><span>OSM buildings</span><span>Gauteng pilot</span><span>Evidence-led</span></div>
+              <a class="text-link" href="#solar-intelligence">Open the demo</a>
+            </article>
+            <article class="product-catalog-card reveal reveal-delay-short">
+              <span class="product-status">In development</span>
+              <h4>Energy baseline data</h4>
+              <p>Structured energy and asset baselines for efficiency, renewable energy and resilience programmes.</p>
+              <div class="industry-data-list"><span>Energy profiles</span><span>Asset registers</span><span>Scenario inputs</span></div>
+              <a class="text-link" href="index.html#contact">Discuss a dataset</a>
+            </article>
+            <article class="product-catalog-card reveal reveal-delay">
+              <span class="product-status">Research product</span>
+              <h4>Climate &amp; ESG evidence layer</h4>
+              <p>Transparent data structures connecting climate indicators, operational metrics and sustainability reporting needs.</p>
+              <div class="industry-data-list"><span>Climate indicators</span><span>ESG evidence</span><span>Data readiness</span></div>
+              <a class="text-link" href="index.html#contact">Start a conversation</a>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="section section-ink solar-demo-section" id="solar-intelligence">
+        <div class="container">
+          <div class="section-intro solar-demo-intro reveal">
+            <p class="eyebrow"><span class="eyebrow-line"></span> Solar Intelligence / Gauteng pilot</p>
+            <div>
+              <h2>Test the first <em>data product.</em></h2>
+              <p class="section-lede">Enter a Gauteng location to see the open-data pilot status. The system will only publish a solar result after real imagery, provenance and reviewed labels are available.</p>
+            </div>
+          </div>
+          <div class="solar-demo-grid">
+            <div class="solar-demo-panel reveal">
+              <div class="card-index">OPEN-DATA PILOT / GAUTENG</div>
+              <div class="solar-panel-heading"><span class="solar-panel-mark">âœ¦</span><div><h3>Check data readiness</h3><p>Use a suburb, municipality or area name.</p></div></div>
+              <form class="solar-demo-form" id="solar-demo-form">
+                <div class="form-row solar-location-row"><label for="solar-location">Gauteng location or full address</label><input id="solar-location" name="solar-location" type="text" value="Gauteng" placeholder="e.g. Sandton, Johannesburg" autocomplete="street-address" aria-autocomplete="list" aria-controls="solar-location-suggestions" /></div>
+                <div class="solar-location-suggestions" id="solar-location-suggestions" role="listbox" hidden></div>
+                <div class="solar-coordinate-grid">
+                  <div class="form-row"><label for="solar-latitude">Latitude <span>(optional)</span></label><input id="solar-latitude" name="solar-latitude" type="number" step="any" min="-90" max="90" inputmode="decimal" placeholder="e.g. -26.1076" /></div>
+                  <div class="form-row"><label for="solar-longitude">Longitude <span>(optional)</span></label><input id="solar-longitude" name="solar-longitude" type="number" step="any" min="-180" max="180" inputmode="decimal" placeholder="e.g. 28.0567" /></div>
+                </div>
+                <p class="solar-coordinate-help" id="solar-coordinate-status">Use a full address, or provide both coordinates for an exact point.</p>
+                <p class="solar-geocoder-attribution">Address suggestions use <a href="https://github.com/komoot/photon" target="_blank" rel="noopener">Photon</a> with OpenStreetMap data.</p>
+                <div class="form-row"><label for="solar-site-type">Property segment</label><select id="solar-site-type" name="solar-site-type"><option value="residential">Residential</option><option value="commercial">Commercial</option><option value="mixed">Mixed area</option></select></div>
+                <button class="button button-gold" type="submit">Check live solar data</button>
+              </form>
+              <p class="solar-demo-disclaimer"><span>i</span> No synthetic property values are shown here. Production results require licensed imagery, verified labels, a validated model and a lawful privacy basis.</p>
+              <div class="solar-method-tags"><span>Open-data first</span><span>Evidence-led</span><span>Privacy-aware</span><span>OSM + Open Buildings + Sentinel-2</span></div>
+            </div>
+            <div class="solar-output reveal reveal-delay" aria-live="polite">
+              <div class="solar-output-topline"><span id="solar-output-status">OPEN-DATA PIPELINE STATUS</span><span class="solar-live-dot"><i></i> GAUTENG PILOT</span></div>
+              <div class="solar-map" id="solar-map" role="application" aria-label="Interactive OpenStreetMap view for the selected solar assessment location"><div id="solar-map-canvas" class="solar-map-canvas"></div><div class="solar-map-label" id="solar-map-label">Select an address or coordinates</div><div class="solar-map-region">GAUTENG / SOUTH AFRICA</div><div class="solar-map-scale" id="solar-map-scale">Â© OpenStreetMap contributors</div><div class="solar-map-loading" id="solar-map-loading" hidden></div></div>
+              <div class="solar-readout"><div class="solar-readout-heading"><span>Selected area</span><strong id="solar-location-label">Gauteng</strong></div><div class="solar-readout-meta"><span id="solar-municipality">Gauteng pilot Â· evidence pending</span><span id="solar-site-label">Residential segment</span></div><a class="solar-coordinates-link" id="solar-coordinates-link" href="#" target="_blank" rel="noopener" hidden>Open exact point in OpenStreetMap</a><div class="solar-probabilities"><div class="solar-probability-row"><span>Photovoltaic (PV)</span><strong id="solar-pv-score">â€”</strong><div class="solar-bar"><i id="solar-pv-bar" style="width: 0"></i></div></div><div class="solar-probability-row"><span>Solar thermal / geyser</span><strong id="solar-thermal-score">â€”</strong><div class="solar-bar solar-bar-teal"><i id="solar-thermal-bar" style="width: 0"></i></div></div><div class="solar-probability-row"><span>Unknown / needs review</span><strong id="solar-unknown-score">Pending</strong><div class="solar-bar solar-bar-muted"><i id="solar-unknown-bar" style="width: 100%"></i></div></div></div><div class="solar-metric-grid"><div><span>PV capacity range</span><strong id="solar-capacity">Awaiting imagery</strong></div><div><span>Battery scenario</span><strong id="solar-battery">Requires load data</strong></div><div><span>Inverter scenario</span><strong id="solar-inverter">Requires load data</strong></div><div><span>Confidence</span><strong id="solar-confidence">Not assessed</strong></div></div><div class="solar-evidence"><span>Data trail</span><p id="solar-evidence">Sources registered Â· imagery pending Â· labels pending</p></div></div>
+            </div>
+          </div>
+          <section class="solar-model-lab reveal" aria-live="polite">
+            <div class="solar-model-lab-heading">
+              <div><p class="card-index">EXPERIMENTAL MODEL LAB</p><h3>Automatic photovoltaic identification</h3><p>Select one building after live imagery loads. The model will crop the imagery to that footprint and attach its result to the selected record.</p></div>
+              <strong id="solar-model-status">Checking</strong>
+            </div>
+            <p class="solar-model-note">This automatically uses the temporary Google Solar RGB image already loaded for the map. It highlights pixels that resemble photovoltaic panels and attaches the experimental result to the selected building and CSV. It is not yet a Gauteng property label, panel count, installed capacity or proof of installation.</p>
+            <div class="solar-model-controls">
+              <button class="button button-gold" id="solar-model-auto-run" type="button" disabled>Analyze selected building</button>
+              <label for="solar-model-image">Manual fallback image</label>
+              <input id="solar-model-image" type="file" accept="image/png,image/jpeg" />
+              <button class="button button-gold" id="solar-model-run" type="button" disabled>Run PV model</button>
+            </div>
+            <p class="solar-model-message" id="solar-model-message">Enter coordinates, load live imagery, select one building, then analyze it automatically.</p>
+            <div class="solar-model-results" id="solar-model-results" hidden>
+              <div class="solar-model-previews">
+                <figure><figcaption>Input image</figcaption><img id="solar-model-input-preview" alt="Uploaded model input" /></figure>
+                <figure><figcaption>PV mask prediction</figcaption><img id="solar-model-mask-preview" alt="Predicted photovoltaic mask" /></figure>
+              </div>
+              <div class="solar-model-metrics">
+                <div><span>PV-like pixels detected</span><strong id="solar-model-detected">Not returned</strong></div>
+                <div><span>Mask area fraction</span><strong id="solar-model-area">Not returned</strong></div>
+                <div><span>Experimental score</span><strong id="solar-model-score">Not returned</strong></div>
+                <div><span>Model scope</span><strong id="solar-model-scope">Not returned</strong></div>
+              </div>
+            </div>
+          </section>
+          <div class="solar-demo-footnote reveal"><span>*</span> The public pilot deliberately withholds property probabilities until real observations are ingested and reviewed.</div>
+        </div>
+      </section>
+    </main>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="" defer></script>
+    <script src="app.js?v=20261209-map-full" defer></script>
+  </body>
+</html>
+

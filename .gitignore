@@ -2,3 +2,7 @@ backend/.env
 backend/node_modules/
 backend/data/contact-submissions.json
 *.log
+
+# Local deployment credentials and generated archives.
+database-oracle/
+deployment/*.tar

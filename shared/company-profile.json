@@ -2,21 +2,41 @@
   "legalName": "Tshivhaivhai Intelligence",
   "registrationNumber": "2026/938665/07",
   "country": "South Africa",
+  "incorporatedDate": "2026-11-22",
+  "founder": {
+    "name": "Humbulani Colbert Nekhumbe",
+    "role": "Founder and AI / Data Science Lead",
+    "background": "South African data scientist and researcher with more than seven years of experience across banking, financial services, insurance, ESG and sustainability, credit risk, financial crime, transaction intelligence and customer analytics.",
+    "education": [
+      "PhD in Data Science, University of Johannesburg",
+      "MSc Robotics, University of the Witwatersrand",
+      "BSc Honours in Statistics, University of Venda",
+      "BSc Mathematics and Statistics, University of Venda"
+    ]
+  },
+  "credentials": {
+    "bbbeeLevel": "Level 1 contributor",
+    "procurementRecognition": "135%",
+    "validThrough": "2027-11-20",
+    "certificatePath": "documents/tshivhaivhai-intelligence-bbbee-certificate.pdf"
+  },
   "tagline": "Synthetic data. Real intelligence.",
   "positioning": "A South African AI and data infrastructure company building synthetic data and simulation tools for trusted financial intelligence.",
-  "websiteStatus": "Pre-launch development",
+  "websiteStatus": "Public website live",
   "focusAreas": [
     "Synthetic financial data",
     "Simulation-driven modelling",
     "Responsible AI infrastructure",
+    "Solar Intelligence and geospatial data",
+    "Energy and sustainability data",
     "African data and compute partnerships"
   ],
   "longTermAmbition": "Build the infrastructure layer for trusted AI workloads across Africa.",
   "contact": {
-    "email": null,
+    "email": "nekhumbecolbert3@gmail.com",
     "phone": null,
     "address": null,
-    "website": null
+    "website": "https://www.tshivhaivhaiintelligence.co.za"
   },
   "publicClaimsNote": "Product capabilities, customer references, funding status and data-centre operations must be confirmed before public launch."
 }

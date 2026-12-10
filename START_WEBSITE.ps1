@@ -1,61 +1,111 @@
 $ErrorActionPreference = "Stop"
 
 $websiteRoot = $PSScriptRoot
-$frontendRoot = Join-Path $websiteRoot "frontend"
-$distIndex = Join-Path $frontendRoot "dist\index.html"
-
-if (-not (Test-Path -LiteralPath $distIndex)) {
-  Write-Host "Building the front end..."
-  & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $frontendRoot "build.ps1")
-}
-
+$workspaceRoot = Split-Path -Parent $websiteRoot
+$solarProjectRoot = Join-Path $workspaceRoot "projects\01_Solar_Intelligence"
+$apiScript = Join-Path $solarProjectRoot "backend\src\server.py"
+$apiPort = 4100
 $python = (Get-Command python -ErrorAction Stop).Source
-$siteUrl = "http://127.0.0.1:5500/frontend/dist/index.html"
-$probe = [System.Net.Sockets.TcpClient]::new()
-$serverAlreadyRunning = $false
-try {
-  $probe.Connect("127.0.0.1", 5500)
-  $serverAlreadyRunning = $true
-}
-catch {
-  $serverAlreadyRunning = $false
-}
-finally {
-  $probe.Dispose()
+
+if (-not (Test-Path -LiteralPath $apiScript)) {
+  throw "Solar Intelligence API script was not found at $apiScript"
 }
 
-if ($serverAlreadyRunning) {
-  Start-Process $siteUrl
-  Write-Host "The website server is already running. The page has been opened at $siteUrl"
-  exit 0
+$apiListener = Get-NetTCPConnection -LocalPort $apiPort -State Listen -ErrorAction SilentlyContinue
+if ($apiListener) {
+  # Recycle only our Python API process so source changes are picked up when
+  # this one-click launcher is used. Do not touch an unrelated service.
+  $apiProcessIds = @($apiListener | Select-Object -ExpandProperty OwningProcess -Unique)
+  foreach ($apiProcessId in $apiProcessIds) {
+    $apiProcessInfo = Get-CimInstance Win32_Process -Filter "ProcessId = $apiProcessId" -ErrorAction SilentlyContinue
+    if ($apiProcessInfo.CommandLine -match "server\.py") {
+      Write-Host "Restarting the Solar Intelligence API on port $apiPort..."
+      Stop-Process -Id $apiProcessId -Force -ErrorAction SilentlyContinue
+    }
+  }
+  Start-Sleep -Milliseconds 300
+  $apiListener = Get-NetTCPConnection -LocalPort $apiPort -State Listen -ErrorAction SilentlyContinue
 }
 
-$serverArguments = @(
-  "-m",
-  "http.server",
-  "5500",
-  "--bind",
-  "127.0.0.1",
-  "--directory",
-  $websiteRoot
-)
+if ($apiListener) {
+  Write-Host "A different service is already using port $apiPort. Reusing it."
+}
+else {
+  Write-Host "Starting the Solar Intelligence API on port $apiPort..."
+  $apiArguments = @("`"$apiScript`"", "--port", [string]$apiPort)
+  Start-Process -FilePath $python `
+    -ArgumentList $apiArguments `
+    -WorkingDirectory $solarProjectRoot `
+    -WindowStyle Hidden
 
-$serverProcess = Start-Process -FilePath $python -ArgumentList $serverArguments -WorkingDirectory $websiteRoot -WindowStyle Hidden -PassThru
-Start-Sleep -Milliseconds 800
+  $apiReady = $false
+  for ($attempt = 1; $attempt -le 20; $attempt++) {
+    Start-Sleep -Milliseconds 250
+    if (Get-NetTCPConnection -LocalPort $apiPort -State Listen -ErrorAction SilentlyContinue) {
+      $apiReady = $true
+      break
+    }
+  }
 
-if ($serverProcess.HasExited) {
-  throw "The website server could not start. Port 5500 may already be in use."
+  if (-not $apiReady) {
+    throw "The Solar Intelligence API did not start on port $apiPort."
+  }
+  Write-Host "Solar Intelligence API is ready at http://127.0.0.1:$apiPort"
 }
 
+$frontendRoot = Join-Path $websiteRoot "frontend"
+Write-Host "Building the latest front end..."
+& powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $frontendRoot "build.ps1")
+
+$serverProcess = $null
+$selectedPort = $null
+
+for ($candidatePort = 5500; $candidatePort -le 5510; $candidatePort++) {
+  $listener = Get-NetTCPConnection -LocalPort $candidatePort -State Listen -ErrorAction SilentlyContinue
+  if ($listener) {
+    if ($candidatePort -eq 5500) {
+      $selectedPort = $candidatePort
+      Write-Host "A website server is already listening on port $candidatePort. Reusing it."
+      break
+    }
+    continue
+  }
+
+  $serverArguments = @(
+    "-m",
+    "http.server",
+    [string]$candidatePort,
+    "--bind",
+    "127.0.0.1",
+    "--directory",
+    "`"$websiteRoot`""
+  )
+
+  $serverProcess = Start-Process -FilePath $python -ArgumentList $serverArguments -WorkingDirectory $websiteRoot -WindowStyle Hidden -PassThru
+  Start-Sleep -Milliseconds 1200
+
+  if (-not $serverProcess.HasExited) {
+    $selectedPort = $candidatePort
+    break
+  }
+}
+
+if ($null -eq $selectedPort) {
+  throw "The website server could not start on ports 5500-5510. Check whether another program is blocking these ports."
+}
+
+$siteUrl = "http://127.0.0.1:$selectedPort/frontend/dist/index.html"
 Start-Process $siteUrl
 Write-Host "Website opened at $siteUrl"
 Write-Host "Press Ctrl+C to stop the local website server."
 
-try {
-  Wait-Process -Id $serverProcess.Id
-}
-finally {
-  if (-not $serverProcess.HasExited) {
-    Stop-Process -Id $serverProcess.Id -Force
+if ($null -ne $serverProcess) {
+  try {
+    Wait-Process -Id $serverProcess.Id
+  }
+  finally {
+    if (-not $serverProcess.HasExited) {
+      Stop-Process -Id $serverProcess.Id -Force
+    }
   }
 }

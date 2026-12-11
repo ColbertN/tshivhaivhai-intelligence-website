@@ -1,12 +1,14 @@
-# Public agriculture image API
+# Public modelling preview API
 
 This is the public inference service for the agriculture crop-image demonstration.
 It accepts one JPEG, PNG or WEBP image and returns an exploratory prediction for
 jute, maize, rice, sugarcane or wheat.
 
-The service contains a small reviewed baseline artifact. Training images and the
-research notebook remain outside the public website repository. The result is not
-a crop-disease, yield or agronomy diagnosis.
+The service contains a small reviewed agriculture baseline artifact and a public
+catalogue of the other modelling research lanes. Training data and research
+notebooks remain outside the public website repository. Agriculture is the first
+active public inference lane; the other catalogue entries remain roadmap cards
+until their public inference contracts and packaged artifacts are approved.
 
 ## Endpoints
 

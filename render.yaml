@@ -12,3 +12,15 @@ services:
         value: 3.12.9
       - key: GOOGLE_SOLAR_API_KEY
         sync: false
+
+  - type: web
+    name: tshivhaivhai-agriculture-api
+    runtime: python
+    plan: free
+    rootDir: services/agriculture-api
+    buildCommand: pip install --no-cache-dir -r requirements.txt
+    startCommand: python app.py --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.9

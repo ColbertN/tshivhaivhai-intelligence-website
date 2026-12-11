@@ -1,3 +1,7 @@
+param(
+  [switch]$Modelling
+)
+
 $ErrorActionPreference = "Stop"
 
 $websiteRoot = $PSScriptRoot
@@ -5,6 +9,8 @@ $workspaceRoot = Split-Path -Parent $websiteRoot
 $solarProjectRoot = Join-Path $workspaceRoot "projects\01_Solar_Intelligence"
 $apiScript = Join-Path $solarProjectRoot "backend\src\server.py"
 $apiPort = 4100
+$modelingApiScript = Join-Path $websiteRoot "services\modeling-api\modeling_api.py"
+$modelingApiPort = 4200
 $python = (Get-Command python -ErrorAction Stop).Source
 
 if (-not (Test-Path -LiteralPath $apiScript)) {
@@ -53,6 +59,49 @@ else {
   Write-Host "Solar Intelligence API is ready at http://127.0.0.1:$apiPort"
 }
 
+if (-not (Test-Path -LiteralPath $modelingApiScript)) {
+  throw "Local modelling API script was not found at $modelingApiScript"
+}
+
+$modelingListener = Get-NetTCPConnection -LocalPort $modelingApiPort -State Listen -ErrorAction SilentlyContinue
+if ($modelingListener) {
+  $modelingProcessIds = @($modelingListener | Select-Object -ExpandProperty OwningProcess -Unique)
+  foreach ($modelingProcessId in $modelingProcessIds) {
+    $modelingProcessInfo = Get-CimInstance Win32_Process -Filter "ProcessId = $modelingProcessId" -ErrorAction SilentlyContinue
+    if ($modelingProcessInfo.CommandLine -match "modeling_api\.py") {
+      Write-Host "Restarting the local modelling API on port $modelingApiPort..."
+      Stop-Process -Id $modelingProcessId -Force -ErrorAction SilentlyContinue
+    }
+  }
+  Start-Sleep -Milliseconds 300
+  $modelingListener = Get-NetTCPConnection -LocalPort $modelingApiPort -State Listen -ErrorAction SilentlyContinue
+}
+
+if ($modelingListener) {
+  Write-Host "A different service is already using port $modelingApiPort. Reusing it."
+}
+else {
+  Write-Host "Starting the local modelling API on port $modelingApiPort..."
+  $modelingArguments = @("`"$modelingApiScript`"", "--port", [string]$modelingApiPort)
+  Start-Process -FilePath $python `
+    -ArgumentList $modelingArguments `
+    -WorkingDirectory (Split-Path -Parent $modelingApiScript) `
+    -WindowStyle Hidden
+
+  $modelingReady = $false
+  for ($attempt = 1; $attempt -le 20; $attempt++) {
+    Start-Sleep -Milliseconds 250
+    if (Get-NetTCPConnection -LocalPort $modelingApiPort -State Listen -ErrorAction SilentlyContinue) {
+      $modelingReady = $true
+      break
+    }
+  }
+  if (-not $modelingReady) {
+    throw "The local modelling API did not start on port $modelingApiPort."
+  }
+  Write-Host "Local modelling API is ready at http://127.0.0.1:$modelingApiPort"
+}
+
 $frontendRoot = Join-Path $websiteRoot "frontend"
 Write-Host "Building the latest front end..."
 & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $frontendRoot "build.ps1")
@@ -94,7 +143,8 @@ if ($null -eq $selectedPort) {
   throw "The website server could not start on ports 5500-5510. Check whether another program is blocking these ports."
 }
 
-$siteUrl = "http://127.0.0.1:$selectedPort/frontend/dist/index.html"
+$sitePage = if ($Modelling) { "modelling.html" } else { "index.html" }
+$siteUrl = "http://127.0.0.1:$selectedPort/frontend/dist/$sitePage"
 Start-Process $siteUrl
 Write-Host "Website opened at $siteUrl"
 Write-Host "Press Ctrl+C to stop the local website server."

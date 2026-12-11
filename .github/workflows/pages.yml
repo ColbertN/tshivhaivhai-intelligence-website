@@ -24,6 +24,10 @@ jobs:
       - name: Check out website files
         uses: actions/checkout@v4
 
+      - name: Build public website
+        shell: pwsh
+        run: ./BUILD_PUBLIC_SITE.ps1
+
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
 

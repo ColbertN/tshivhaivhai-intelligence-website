@@ -38,6 +38,14 @@ const siteNav = document.querySelector(".site-nav");
 const productToggle = document.querySelector(".product-toggle");
 const productShelf = document.querySelector("#sustainability-products");
 
+if (isLocalPreview && siteNav && !siteNav.querySelector("a[href='modelling.html']")) {
+  const modellingLink = document.createElement("a");
+  modellingLink.href = "modelling.html";
+  modellingLink.textContent = "Modelling lab";
+  modellingLink.dataset.localOnly = "true";
+  siteNav.insertBefore(modellingLink, siteNav.querySelector(".button") || null);
+}
+
 if (productToggle && productShelf) {
   productToggle.addEventListener("click", () => {
     const isOpen = productShelf.classList.toggle("is-open");

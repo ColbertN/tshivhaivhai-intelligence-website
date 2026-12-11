@@ -1,0 +1,110 @@
+﻿<!doctype html>
+<html lang="en-ZA">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#111827" />
+    <meta name="description" content="Tshivhaivhai Intelligence local modelling laboratory." />
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="styles.css?v=20261211-modelling" />
+    <title>Modelling Laboratory | Tshivhaivhai Intelligence</title>
+  </head>
+  <body class="modelling-page">
+    <header class="site-header" id="top">
+      <div class="container header-inner">
+        <a class="brand" href="index.html" aria-label="Tshivhaivhai Intelligence home">
+          <img class="brand-mark" src="assets/logo.png" alt="" />
+          <span class="brand-lockup"><span class="brand-name">Tshivhaivhai</span><span class="brand-subtitle">Intelligence</span></span>
+        </a>
+        <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav"><span class="sr-only">Open navigation</span><span></span><span></span><span></span></button>
+        <nav class="site-nav" id="site-nav" aria-label="Main navigation">
+          <a href="index.html">Home</a>
+          <a class="is-current" href="modelling.html">Modelling lab</a>
+          <a href="data.html">Data</a>
+          <a href="sustainability.html">Sustainability</a>
+          <a class="button button-small" href="index.html#contact">Start a conversation</a>
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <section class="modelling-hero section-dark">
+        <div class="container modelling-hero-grid">
+          <div class="reveal">
+            <p class="eyebrow"><span class="eyebrow-line"></span> Applied modelling laboratory</p>
+            <h1>Turn structured data into <em>decision intelligence.</em></h1>
+            <p class="hero-lede">A private-first space for tuning, testing and explaining models before any capability reaches a public product.</p>
+            <div class="modelling-hero-actions"><a class="button button-gold" href="#lab">Enter the lab</a><span class="local-only-badge"><i></i> Public research preview</span></div>
+          </div>
+          <div class="model-orbit reveal reveal-delay" aria-label="Model laboratory status graphic">
+            <div class="orbit-ring ring-a"></div><div class="orbit-ring ring-b"></div><div class="orbit-core"><span>MODEL</span><strong>LAB</strong><small>OPTUNA / SHAP / CALIBRATION</small></div>
+            <span class="orbit-chip chip-a">TUNED</span><span class="orbit-chip chip-b">EXPLAINED</span><span class="orbit-chip chip-c">MONITORED</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="modelling-status-strip"><div class="container modelling-status-grid"><div><span class="status-dot"></span><strong id="lab-status">Connecting to local model serviceâ€¦</strong></div><span>Models stay server-side</span><span>Predictions are downloadable</span><span>Labels unlock evaluation</span></div></section>
+
+      <section class="section section-paper" id="lab">
+        <div class="container">
+          <div class="section-intro reveal modelling-section-intro"><p class="eyebrow eyebrow-dark"><span class="eyebrow-line"></span> Model catalogue</p><div><h2>Explore the <em>model factory.</em></h2><p class="section-lede">Choose a research model, upload compatible data and inspect an evidence-led result. The public preview exposes the experience without exposing the underlying training recipe.</p></div></div>
+          <div class="model-card-grid" id="model-cards"></div>
+          <div class="specialty-strip"><span class="panel-kicker">SPECIALIST INDUSTRIES</span><div class="specialty-list"><span>Financial services</span><span>Banking and AML</span><span>Automotive and mobility</span><span>ESG and carbon</span><span>Health and wellbeing</span><span>Insurance</span><span>Investments</span><span>Agriculture image lane</span></div></div>
+        </div>
+      </section>
+
+      <section class="section section-dark modelling-workbench-section">
+        <div class="container">
+          <div class="workbench-heading"><div><p class="eyebrow"><span class="eyebrow-line"></span> Interactive workbench</p><h2 id="selected-model-title">Select a model to begin.</h2></div><p id="selected-model-description">The workbench will show schema checks, predictions, explanations and model evidence.</p></div>
+          <div class="model-context" id="model-context"><span class="panel-kicker">MODEL CONTEXT</span><p>Select a model to see what data it uses, what it does and what its limitations are.</p></div>
+          <div class="workbench-grid">
+            <div class="workbench-panel upload-panel">
+              <div id="csv-upload-block">
+                <span class="panel-kicker">01 / INPUT DATA</span>
+                <h3>Bring a CSV to life.</h3>
+                <p class="panel-copy">Upload a file with the required columns. Include the target column when you want to evaluate the model on your own labelled data.</p>
+                <label class="drop-zone" id="drop-zone" for="csv-file"><input id="csv-file" type="file" accept=".csv,text/csv" /><span class="drop-icon">+</span><strong id="file-label">Choose a CSV file</strong><small id="file-meta">or drop it here</small></label>
+                <div class="upload-actions"><button class="button button-gold" id="run-analysis" type="button" disabled>Run local analysis</button><button class="text-link text-link-light" id="download-sample" type="button">Download CSV template</button></div>
+              </div>
+              <div id="image-upload-block" hidden>
+                <span class="panel-kicker">01 / IMAGE INPUT</span>
+                <h3>Upload a crop image.</h3>
+                <p class="panel-copy">Choose a JPEG, JPG or PNG image. The agriculture baseline returns an exploratory crop-class prediction and confidence profile.</p>
+                <label class="drop-zone image-drop-zone" id="image-drop-zone" for="image-file"><input id="image-file" type="file" accept="image/jpeg,image/png,image/webp" /><span class="drop-icon">+</span><strong id="image-file-label">Choose an image</strong><small id="image-file-meta">JPG, PNG or WEBP</small></label>
+                <img class="image-preview" id="image-preview" alt="Selected crop image preview" hidden />
+                <div class="upload-actions"><button class="button button-gold" id="run-image-analysis" type="button" disabled>Analyse crop image</button></div>
+              </div>
+              <p class="workbench-status" id="workbench-status" aria-live="polite">Select a model and input to continue.</p>
+            </div>
+            <div class="workbench-panel readiness-panel">
+              <span class="panel-kicker">02 / DATA READINESS</span>
+              <h3>Know what the model sees.</h3>
+              <div class="readiness-list" id="readiness-list"><div><span>Model status</span><strong>Waiting</strong></div><div><span>Rows loaded</span><strong>â€”</strong></div><div><span>Target column</span><strong>â€”</strong></div><div><span>Schema match</span><strong>â€”</strong></div></div>
+              <div class="input-contract" id="input-contract"><span class="contract-label">INPUT CONTRACT</span><p>Select a model to see the required columns.</p></div>
+              <div class="privacy-note"><span>i</span><p>Public research preview. Uploaded files are sent to the modelling service for inference and are not published or used as training data.</p></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section section-paper results-section" id="results" hidden>
+        <div class="container">
+          <div class="section-intro modelling-section-intro"><p class="eyebrow eyebrow-dark"><span class="eyebrow-line"></span> Analysis output</p><div><h2>Evidence behind the <em>prediction.</em></h2><p class="section-lede" id="result-summary">Run an analysis to populate this report.</p></div></div>
+          <div class="metric-grid" id="metric-grid"></div>
+          <div class="results-grid">
+            <article class="result-card"><span class="panel-kicker">PREDICTION PROFILE</span><h3>What the model returned</h3><div class="distribution-chart" id="distribution-chart"></div><p class="chart-note" id="distribution-note"></p></article>
+            <article class="result-card"><span class="panel-kicker">MODEL EXPLANATION</span><h3>What shaped the result</h3><div class="explanation-list" id="explanation-list"></div><p class="chart-note">Explanations are research evidence, not causal proof.</p></article>
+          </div>
+          <div class="results-grid lower-results">
+            <article class="result-card"><span class="panel-kicker">VALIDATION VIEW</span><h3 id="validation-title">Calibration and evaluation</h3><div class="calibration-chart" id="calibration-chart"></div><p class="chart-note" id="validation-note">Evaluation appears when compatible labels are available.</p></article>
+            <article class="result-card"><span class="panel-kicker">ROW-LEVEL VIEW</span><h3>Inspect a prediction</h3><div class="local-explanation" id="local-explanation"></div><button class="button button-dark" id="download-results" type="button">Download predictions</button></article>
+          </div>
+          <div class="model-disclosure"><span>MODEL NOTE</span><p>Hyperparameters are selected locally with Optuna. SHAP explanations and calibration diagnostics are available for exploration, while production decisions require independent validation and governance.</p></div>
+        </div>
+      </section>
+    </main>
+    <footer class="site-footer section-dark"><div class="container footer-top"><a class="brand brand-footer" href="index.html"><span class="brand-lockup"><span class="brand-name">Tshivhaivhai</span><span class="brand-subtitle">Intelligence</span></span></a><p>Research-led intelligence, built in South Africa.</p></div></footer>
+    <script src="app.js"></script><script src="modelling.js"></script>
+  </body>
+</html>
+

@@ -6,11 +6,14 @@ $frontendBuild = Join-Path $frontendRoot "build.ps1"
 $frontendDist = Join-Path $frontendRoot "dist"
 $publicDist = Join-Path $websiteRoot "dist"
 
-& powershell -NoProfile -ExecutionPolicy Bypass -File $frontendBuild
+$shellCommand = if (Get-Command pwsh -ErrorAction SilentlyContinue) { "pwsh" } else { "powershell" }
+& $shellCommand -NoProfile -ExecutionPolicy Bypass -File $frontendBuild -PublicBuild
 New-Item -ItemType Directory -Force -Path $publicDist | Out-Null
 Copy-Item -Path (Join-Path $frontendDist "*.html") -Destination $publicDist -Force
 Copy-Item -LiteralPath (Join-Path $frontendDist "styles.css") -Destination (Join-Path $publicDist "styles.css") -Force
 Copy-Item -LiteralPath (Join-Path $frontendDist "app.js") -Destination (Join-Path $publicDist "app.js") -Force
+Copy-Item -LiteralPath (Join-Path $frontendDist "modelling.html") -Destination (Join-Path $publicDist "modelling.html") -Force
+Copy-Item -LiteralPath (Join-Path $frontendDist "modelling.js") -Destination (Join-Path $publicDist "modelling.js") -Force
 Copy-Item -LiteralPath (Join-Path $frontendDist "favicon.svg") -Destination (Join-Path $publicDist "favicon.svg") -Force
 Set-Content -LiteralPath (Join-Path $publicDist "CNAME") -Value "www.tshivhaivhaiintelligence.co.za" -Encoding ascii
 New-Item -ItemType Directory -Force -Path (Join-Path $publicDist "assets") | Out-Null

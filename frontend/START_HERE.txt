@@ -16,6 +16,11 @@ Then open:
 
 http://localhost:5500/frontend/dist/index.html
 
+To open the local modelling laboratory (including the local modelling API), run
+START_MODELLING_LAB.bat from the website folder. It opens:
+
+http://127.0.0.1:5500/frontend/dist/modelling.html
+
 The page uses the existing Tshivhaivhai Intelligence logo in
 public\assets\logo.png. The front end is dependency-free so it can be moved
 to a static host later.

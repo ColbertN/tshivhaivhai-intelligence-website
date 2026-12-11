@@ -3,8 +3,15 @@ backend/node_modules/
 backend/data/contact-submissions.json
 services/solar-api/**/__pycache__/
 services/solar-api/**/*.pyc
+services/modeling-api/**/__pycache__/
+services/modeling-api/**/*.pyc
+services/agriculture-api/__pycache__/
+services/agriculture-api/*.pyc
 *.log
 
 # Local deployment credentials and generated archives.
 database-oracle/
 deployment/*.tar
+
+# The modelling research archive lives outside this website repository.
+projects/

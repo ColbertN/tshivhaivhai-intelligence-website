@@ -1,3 +1,7 @@
+param(
+  [switch]$PublicBuild
+)
+
 $ErrorActionPreference = "Stop"
 
 $sourceDirectory = Join-Path $PSScriptRoot "src"
@@ -17,6 +21,9 @@ Get-ChildItem -LiteralPath $sourceDirectory -Filter "*.html" -File | ForEach-Obj
 
 Copy-Item -LiteralPath (Join-Path $sourceDirectory "styles.css") -Destination (Join-Path $distDirectory "styles.css") -Force
 Copy-Item -LiteralPath (Join-Path $sourceDirectory "app.js") -Destination (Join-Path $distDirectory "app.js") -Force
+if (Test-Path -LiteralPath (Join-Path $sourceDirectory "modelling.js")) {
+  Copy-Item -LiteralPath (Join-Path $sourceDirectory "modelling.js") -Destination (Join-Path $distDirectory "modelling.js") -Force
+}
 Copy-Item -LiteralPath (Join-Path $publicDirectory "favicon.svg") -Destination (Join-Path $distDirectory "favicon.svg") -Force
 Copy-Item -LiteralPath (Join-Path $publicDirectory "assets\logo.png") -Destination (Join-Path $distAssetsDirectory "logo.png") -Force
 Copy-Item -LiteralPath (Join-Path $publicDirectory "assets\founder-portrait.jpg") -Destination (Join-Path $distAssetsDirectory "founder-portrait.jpg") -Force

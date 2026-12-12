@@ -628,6 +628,18 @@ function solarTargetDistance(target, point) {
   return Math.hypot(point.lat - lat, point.lng - lng);
 }
 
+function solarFeatureNearPoint(feature, latitude, longitude, radiusM) {
+  const coordinates = feature.geometry?.coordinates?.[0];
+  if (!Array.isArray(coordinates) || !coordinates.length) return false;
+  const latitudeDelta = radiusM / 111320;
+  const longitudeDelta = radiusM / (111320 * Math.max(Math.cos(latitude * Math.PI / 180), 0.2));
+  const longitudes = coordinates.map((point) => Number(point[0])).filter(Number.isFinite);
+  const latitudes = coordinates.map((point) => Number(point[1])).filter(Number.isFinite);
+  if (!longitudes.length || !latitudes.length) return false;
+  return Math.max(latitudes) >= latitude - latitudeDelta && Math.min(latitudes) <= latitude + latitudeDelta
+    && Math.max(longitudes) >= longitude - longitudeDelta && Math.min(longitudes) <= longitude + longitudeDelta;
+}
+
 function solarBuildingBoundsTouch(first, second, tolerance = 0.00003) {
   return !(first.maxLat + tolerance < second.minLat || second.maxLat + tolerance < first.minLat || first.maxLng + tolerance < second.minLng || second.maxLng + tolerance < first.minLng);
 }
@@ -990,6 +1002,26 @@ async function loadOpenStreetMapBuildings(latitude, longitude, requestId = solar
   } catch (localError) {
     // Keep a public fallback while the local extract is being prepared or when
     // the static website is used without the Python API running.
+    try {
+      const staticResponse = await fetch("data/public-building-footprints.geojson", {
+        headers: { Accept: "application/geo+json, application/json" },
+        cache: "no-store"
+      });
+      if (staticResponse.ok) {
+        const staticPayload = await staticResponse.json();
+        if (requestId !== solarMapRequestId) return;
+        const staticFeatures = (staticPayload.features || [])
+          .filter((feature) => solarFeatureNearPoint(feature, latitude, longitude, 500))
+          .slice(0, 500);
+        const staticDrawn = drawFeatures(staticFeatures, "Public Gauteng pilot");
+        if (staticDrawn) {
+          setSolarMapMessage(`${staticDrawn} public pilot building footprints`, false);
+          return;
+        }
+      }
+    } catch (staticError) {
+      // Continue to the live OSM fallback when the static pilot is unavailable.
+    }
     try {
       const delta = 0.006;
       const query = `[out:json][timeout:25];way["building"](${(latitude - delta).toFixed(5)},${(longitude - delta).toFixed(5)},${(latitude + delta).toFixed(5)},${(longitude + delta).toFixed(5)});out geom;`;

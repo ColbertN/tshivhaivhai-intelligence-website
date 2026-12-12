@@ -21,6 +21,8 @@ Set-Content -LiteralPath (Join-Path $publicDist "CNAME") -Value "www.tshivhaivha
 New-Item -ItemType Directory -Force -Path (Join-Path $publicDist "assets") | Out-Null
 Copy-Item -LiteralPath (Join-Path $frontendDist "assets\logo.png") -Destination (Join-Path $publicDist "assets\logo.png") -Force
 Copy-Item -LiteralPath (Join-Path $frontendDist "assets\founder-portrait.jpg") -Destination (Join-Path $publicDist "assets\founder-portrait.jpg") -Force
+New-Item -ItemType Directory -Force -Path (Join-Path $publicDist "data") | Out-Null
+Copy-Item -LiteralPath (Join-Path $frontendDist "data\public-building-footprints.geojson") -Destination (Join-Path $publicDist "data\public-building-footprints.geojson") -Force
 New-Item -ItemType Directory -Force -Path (Join-Path $publicDist "documents") | Out-Null
 Copy-Item -LiteralPath (Join-Path $frontendDist "documents\tshivhaivhai-intelligence-bbbee-certificate.pdf") -Destination (Join-Path $publicDist "documents\tshivhaivhai-intelligence-bbbee-certificate.pdf") -Force
 

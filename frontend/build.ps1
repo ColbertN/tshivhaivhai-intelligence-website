@@ -8,8 +8,9 @@ $sourceDirectory = Join-Path $PSScriptRoot "src"
 $publicDirectory = Join-Path $PSScriptRoot "public"
 $distDirectory = Join-Path $PSScriptRoot "dist"
 $distAssetsDirectory = Join-Path $distDirectory "assets"
+$distDataDirectory = Join-Path $distDirectory "data"
 
-New-Item -ItemType Directory -Force -Path $distDirectory, $distAssetsDirectory | Out-Null
+New-Item -ItemType Directory -Force -Path $distDirectory, $distAssetsDirectory, $distDataDirectory | Out-Null
 
 Get-ChildItem -LiteralPath $sourceDirectory -Filter "*.html" -File | ForEach-Object {
   $html = Get-Content -LiteralPath $_.FullName -Raw
@@ -21,6 +22,7 @@ Get-ChildItem -LiteralPath $sourceDirectory -Filter "*.html" -File | ForEach-Obj
 
 Copy-Item -LiteralPath (Join-Path $sourceDirectory "styles.css") -Destination (Join-Path $distDirectory "styles.css") -Force
 Copy-Item -LiteralPath (Join-Path $sourceDirectory "app.js") -Destination (Join-Path $distDirectory "app.js") -Force
+Copy-Item -LiteralPath (Join-Path $sourceDirectory "data\public-building-footprints.geojson") -Destination (Join-Path $distDataDirectory "public-building-footprints.geojson") -Force
 if (Test-Path -LiteralPath (Join-Path $sourceDirectory "modelling.js")) {
   Copy-Item -LiteralPath (Join-Path $sourceDirectory "modelling.js") -Destination (Join-Path $distDirectory "modelling.js") -Force
 }

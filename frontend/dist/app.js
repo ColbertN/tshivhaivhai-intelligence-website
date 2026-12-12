@@ -11,7 +11,7 @@ const OSM_OVERPASS_ENDPOINTS = [
   "https://overpass-api.de/api/interpreter"
 ];
 
-async function fetchOverpassJson(query, timeoutMs = 20000) {
+async function fetchOverpassJson(query, timeoutMs = 20000, requireElements = false) {
   let lastError = new Error("No OpenStreetMap query service was available.");
   for (const endpoint of OSM_OVERPASS_ENDPOINTS) {
     const controller = new AbortController();
@@ -24,6 +24,7 @@ async function fetchOverpassJson(query, timeoutMs = 20000) {
       if (!response.ok) throw new Error(`OpenStreetMap service returned ${response.status}.`);
       const payload = await response.json();
       if (!Array.isArray(payload.elements)) throw new Error("OpenStreetMap returned an invalid response.");
+      if (requireElements && payload.elements.length === 0) throw new Error("OpenStreetMap returned no matching features.");
       return payload;
     } catch (error) {
       lastError = error;
@@ -152,6 +153,8 @@ const solarSuggestions = document.querySelector("#solar-location-suggestions");
 const solarCoordinateStatus = document.querySelector("#solar-coordinate-status");
 let solarSuggestionTimer;
 let solarSuggestionController;
+let solarSuggestionRequestId = 0;
+let solarSearchRequestId = 0;
 
 function setSolarCoordinateStatus(message, isError = false) {
   if (!solarCoordinateStatus) return;
@@ -224,6 +227,7 @@ async function searchSolarLocations(query) {
     return;
   }
 
+  const requestId = ++solarSuggestionRequestId;
   solarSuggestionController?.abort();
   solarSuggestionController = new AbortController();
   const params = new URLSearchParams({
@@ -242,6 +246,7 @@ async function searchSolarLocations(query) {
     });
     if (!response.ok) throw new Error("Address search unavailable");
     const result = await response.json();
+    if (requestId !== solarSuggestionRequestId || solarLocationInput?.value.trim() !== query) return;
     renderSolarSuggestions(result.features || []);
   } catch (error) {
     if (error.name !== "AbortError") {
@@ -253,6 +258,10 @@ async function searchSolarLocations(query) {
 
 if (solarLocationInput) {
   solarLocationInput.addEventListener("input", () => {
+    solarSuggestionRequestId += 1;
+    solarSearchRequestId += 1;
+    solarMapRequestId += 1;
+    solarSuggestionController?.abort();
     if (solarLatitudeInput) solarLatitudeInput.value = "";
     if (solarLongitudeInput) solarLongitudeInput.value = "";
     setSolarCoordinateStatus("Use a full address, or provide both coordinates for an exact point.");
@@ -308,6 +317,8 @@ let solarSearchLocation = "Gauteng";
 let solarSearchCoordinates = null;
 let solarActiveRecordCode = null;
 let solarSelectedAssessmentRequest = 0;
+let solarMapRequestId = 0;
+let solarImageryRequestId = 0;
 let solarMapSizeButton;
 
 function setSolarMapExpanded(expanded) {
@@ -510,12 +521,20 @@ function setSolarSelectionMode(mode) {
 }
 
 function selectAllSolarBuildings() {
-  if (!solarBuildingTargets.length) return;
+  const visibleBounds = solarLeafletMap?.getBounds?.();
+  const visibleTargets = solarBuildingTargets.filter((target) => {
+    const targetBounds = target.layer?.getBounds?.();
+    return visibleBounds?.isValid?.() && targetBounds?.isValid?.() && visibleBounds.intersects(targetBounds);
+  });
+  if (!visibleTargets.length) {
+    setSolarMapMessage(solarBuildingTargets.length ? "No building footprints are visible in the current map view" : "No building footprints are loaded at this location", false);
+    return;
+  }
   clearSolarSelection();
   solarSelectionMode = "multiple";
   const panel = ensureSolarDataPanel();
   panel?.querySelectorAll("[data-selection-mode]").forEach((button) => button.classList.toggle("is-active", button.dataset.selectionMode === "multiple"));
-  solarSelectedRecords = solarBuildingTargets.map(({ record, layer }) => ({ record, layer }));
+  solarSelectedRecords = visibleTargets.map(({ record, layer }) => ({ record, layer }));
   solarSelectedRecord = solarSelectedRecords[0]?.record || null;
   solarSelectedLayer = solarSelectedRecords[0]?.layer || null;
   solarSelectedRecords.forEach(({ layer }) => {
@@ -767,9 +786,10 @@ function drawDetectedSolarArrays(detectedArrays, solarPotential = {}) {
   });
 }
 
-async function loadGoogleSolarRgbImagery(coordinates) {
+async function loadGoogleSolarRgbImagery(coordinates, mapRequestId = solarMapRequestId) {
   const map = initialiseSolarMap();
   if (!map || !coordinates) return;
+  const imageryRequestId = ++solarImageryRequestId;
   const status = document.querySelector("#solar-output-status");
   const evidence = document.querySelector("#solar-evidence");
   solarGoogleImageryPayload = null;
@@ -782,6 +802,7 @@ async function loadGoogleSolarRgbImagery(coordinates) {
       pixel_size_m: "0.25",
       quality: "HIGH"
     });
+    if (mapRequestId !== solarMapRequestId || imageryRequestId !== solarImageryRequestId) return null;
     solarGoogleImageryPayload = payload;
     updateSolarAutomaticModelButton();
     const selectedItem = solarSelectedRecords[0] || null;
@@ -814,9 +835,9 @@ async function loadGoogleSolarRgbImagery(coordinates) {
   }
 }
 
-async function loadOpenStreetMapFeatures(latitude, longitude) {
+async function loadOpenStreetMapFeatures(latitude, longitude, requestId = solarMapRequestId) {
   const map = initialiseSolarMap();
-  if (!map) return;
+  if (!map || requestId !== solarMapRequestId) return;
   clearSolarFeatureLayers();
   const delta = 0.004;
   const south = (latitude - delta).toFixed(5);
@@ -826,6 +847,7 @@ async function loadOpenStreetMapFeatures(latitude, longitude) {
   const query = `[out:json][timeout:20];(nwr["generator:source"="solar"](${south},${west},${north},${east});nwr["man_made"="water_tank"](${south},${west},${north},${east});nwr["water"="tank"](${south},${west},${north},${east});nwr["leisure"="swimming_pool"](${south},${west},${north},${east}););out center;`;
   try {
     const payload = await fetchOverpassJson(query);
+    if (requestId !== solarMapRequestId) return;
     (payload.elements || []).forEach((element) => {
       const tags = element.tags || {};
       const point = element.lat !== undefined
@@ -870,13 +892,14 @@ async function loadOpenStreetMapFeatures(latitude, longitude) {
   }
 }
 
-async function loadOpenStreetMapBuildings(latitude, longitude) {
+async function loadOpenStreetMapBuildings(latitude, longitude, requestId = solarMapRequestId) {
   const map = initialiseSolarMap();
-  if (!map) return;
+  if (!map || requestId !== solarMapRequestId) return;
   clearSolarBuildingLayers();
   setSolarMapMessage("Loading building footprints…");
 
   const drawFeatures = (features, label) => {
+    if (requestId !== solarMapRequestId) return 0;
     const valid = features.map((feature) => {
       const coordinates = feature.geometry?.coordinates?.[0];
       if (!Array.isArray(coordinates) || coordinates.length < 3) return null;
@@ -943,6 +966,7 @@ async function loadOpenStreetMapBuildings(latitude, longitude) {
       solarBuildingLayers.push(layer);
       solarBuildingTargets.push({ layer, bounds: item.bounds, record });
     });
+    return valid.length;
   };
 
   try {
@@ -952,25 +976,34 @@ async function loadOpenStreetMapBuildings(latitude, longitude) {
       radius_m: "500"
     });
     const features = (payload.features || []).slice(0, 500);
-    drawFeatures(features, "Open Buildings");
-    setSolarMapMessage(features.length ? `${features.length} Open Buildings footprints` : "No mapped buildings at this zoom", false);
-    return;
+    if (requestId !== solarMapRequestId) return;
+    if (features.length) {
+      const drawn = drawFeatures(features, "Open Buildings");
+      if (drawn) {
+        setSolarMapMessage(`${drawn} Open Buildings footprints`, false);
+        return;
+      }
+    }
+    // An empty local extract is not proof that an estate has no buildings.
+    // Continue to the live OSM fallback below.
+    throw new Error("Open Buildings returned no features");
   } catch (localError) {
     // Keep a public fallback while the local extract is being prepared or when
     // the static website is used without the Python API running.
     try {
-      const delta = 0.003;
-      const query = `[out:json][timeout:20];way["building"](${(latitude - delta).toFixed(5)},${(longitude - delta).toFixed(5)},${(latitude + delta).toFixed(5)},${(longitude + delta).toFixed(5)});out geom;`;
-      const payload = await fetchOverpassJson(query);
+      const delta = 0.006;
+      const query = `[out:json][timeout:25];way["building"](${(latitude - delta).toFixed(5)},${(longitude - delta).toFixed(5)},${(latitude + delta).toFixed(5)},${(longitude + delta).toFixed(5)});out geom;`;
+      const payload = await fetchOverpassJson(query, 20000, true);
+      if (requestId !== solarMapRequestId) return;
       const features = (payload.elements || []).filter((element) => Array.isArray(element.geometry) && element.geometry.length >= 3).map((element) => ({
         id: element.id,
-        properties: {},
+        properties: { building: element.tags?.building || "yes" },
         geometry: { type: "Polygon", coordinates: [element.geometry.map((point) => [point.lon, point.lat])] }
       })).slice(0, 250);
-      drawFeatures(features, "OSM Africa");
-      setSolarMapMessage(features.length ? `${features.length} OSM building footprints` : "No mapped buildings at this zoom", false);
+      const drawn = drawFeatures(features, "OSM Africa");
+      setSolarMapMessage(drawn ? `${drawn} OSM building footprints` : "No mapped buildings in this area", false);
     } catch (fallbackError) {
-      setSolarMapMessage("Building footprints unavailable; map location is still live", false);
+      if (requestId === solarMapRequestId) setSolarMapMessage("Building footprints unavailable; map location is still live", false);
     }
   }
 }
@@ -1060,18 +1093,20 @@ async function refreshGoogleSolarAssessmentForSelectedRecord(record) {
   }
 }
 
-function updateSolarMap(coordinates, label = "Selected location") {
+function updateSolarMap(coordinates, label = "Selected location", requestId = solarMapRequestId) {
   const map = initialiseSolarMap();
   if (!map || !coordinates) return;
   const point = [coordinates.latitude, coordinates.longitude];
   map.setView(point, 17, { animate: true });
   clearSolarArrayLayers();
   setSolarMapMarker(coordinates, label);
-  loadOpenStreetMapBuildings(coordinates.latitude, coordinates.longitude);
-  loadOpenStreetMapFeatures(coordinates.latitude, coordinates.longitude);
+  loadOpenStreetMapBuildings(coordinates.latitude, coordinates.longitude, requestId);
+  loadOpenStreetMapFeatures(coordinates.latitude, coordinates.longitude, requestId);
 }
 
 function updateSolarReadiness(location, segment, coordinates = null) {
+  const requestId = ++solarMapRequestId;
+  solarImageryRequestId += 1;
   solarSearchLocation = location.trim() || "Gauteng";
   solarSearchCoordinates = coordinates;
   solarCurrentLocation = solarSearchLocation;
@@ -1096,7 +1131,7 @@ function updateSolarReadiness(location, segment, coordinates = null) {
   if (municipality) municipality.textContent = coordinates ? "Exact point supplied - building context only" : "Gauteng pilot - building context only";
   if (mapLabel) mapLabel.textContent = coordinates ? "Selected location" : "Select an address or coordinates";
   if (map) map.setAttribute("aria-label", "Interactive OpenStreetMap solar assessment view for " + displayLocation);
-  if (coordinates) updateSolarMap(coordinates, displayLocation);
+  if (coordinates) updateSolarMap(coordinates, displayLocation, requestId);
   else initialiseSolarMap();
   const coordinatesLink = document.querySelector("#solar-coordinates-link");
   if (coordinatesLink) {
@@ -1202,7 +1237,6 @@ function applyGooglePotentialToRecord(record, result) {
 
 function applyGoogleSolarAssessment(result, segment, preserveSelection = false) {
   const payload = result.assessment;
-  loadGoogleSolarRgbImagery(result.coordinates);
   const potential = payload.solar_potential || {};
   const detectedArrays = payload.detected_arrays?.available === true;
   drawDetectedSolarArrays(payload.detected_arrays?.data, potential);
@@ -1226,6 +1260,7 @@ function applyGoogleSolarAssessment(result, segment, preserveSelection = false) 
     const locationLabel = document.querySelector("#solar-location-label");
     if (locationLabel) locationLabel.textContent = activeLabel;
   }
+  loadGoogleSolarRgbImagery(result.coordinates, solarMapRequestId);
 
   const status = document.querySelector("#solar-output-status");
   const municipality = document.querySelector("#solar-municipality");
@@ -1286,7 +1321,9 @@ if (solarDemoForm) {
     }
     setSolarCoordinateStatus("Resolving the location and checking live Google Solar coverage…");
     try {
+      const requestId = ++solarSearchRequestId;
       const result = await fetchGoogleSolarAssessment(location, coordinates);
+      if (requestId !== solarSearchRequestId) return;
       applyGoogleSolarAssessment(result, segment);
       setSolarCoordinateStatus("Live Google Solar assessment loaded. Results are location and imagery dependent.");
     } catch (error) {

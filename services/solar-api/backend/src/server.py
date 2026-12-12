@@ -49,6 +49,7 @@ IMAGERY_MANIFEST_PATH = PROJECT_ROOT / "data" / "catalog" / "imagery-manifest.js
 LABEL_MANIFEST_PATH = PROJECT_ROOT / "data" / "catalog" / "label-manifest.json"
 ASSET_PATH = PROJECT_ROOT / "data" / "processed" / "solar-assets.json"
 OPEN_BUILDINGS_DB_PATH = PROJECT_ROOT / "data" / "processed" / "open_buildings_gauteng.sqlite"
+PUBLIC_BUILDINGS_PATH = PROJECT_ROOT / "data" / "processed" / "public-building-footprints.geojson"
 PROCESSED_PATH = PROJECT_ROOT / "data" / "processed"
 GOOGLE_SOLAR_ENDPOINT = "https://solar.googleapis.com/v1/buildingInsights:findClosest"
 GOOGLE_DATA_LAYERS_ENDPOINT = "https://solar.googleapis.com/v1/dataLayers:get"
@@ -171,6 +172,30 @@ def wkt_polygon_to_coordinates(wkt):
     return [points] if len(points) >= 3 else []
 
 
+def public_buildings_nearby(latitude, longitude, radius_m):
+    """Read the small public pilot extract used when the private DB is absent."""
+    payload = read_json(PUBLIC_BUILDINGS_PATH, {})
+    features = []
+    latitude_delta = radius_m / 111_320
+    longitude_delta = radius_m / (111_320 * max(math.cos(math.radians(latitude)), 0.2))
+    for feature in payload.get("features", []) if isinstance(payload, dict) else []:
+        coordinates = feature.get("geometry", {}).get("coordinates", [[]])[0]
+        if not isinstance(coordinates, list) or len(coordinates) < 3:
+            continue
+        lons = [float(point[0]) for point in coordinates if isinstance(point, list) and len(point) >= 2]
+        lats = [float(point[1]) for point in coordinates if isinstance(point, list) and len(point) >= 2]
+        if not lons or not lats:
+            continue
+        if max(lats) < latitude - latitude_delta or min(lats) > latitude + latitude_delta:
+            continue
+        if max(lons) < longitude - longitude_delta or min(lons) > longitude + longitude_delta:
+            continue
+        features.append(feature)
+        if len(features) >= 500:
+            break
+    return features
+
+
 def open_buildings_nearby(query):
     try:
         latitude = coordinate(query, "lat", -90, 90)
@@ -184,51 +209,56 @@ def open_buildings_nearby(query):
     radius_m = max(100.0, min(radius_m, 1500.0))
     latitude_delta = radius_m / 111_320
     longitude_delta = radius_m / (111_320 * max(math.cos(math.radians(latitude)), 0.2))
-    if not OPEN_BUILDINGS_DB_PATH.exists():
+    features = []
+    provider = "Google Open Buildings V3"
+    if OPEN_BUILDINGS_DB_PATH.exists():
+        with sqlite3.connect(OPEN_BUILDINGS_DB_PATH) as connection:
+            rows = connection.execute(
+                """
+                SELECT b.id, b.latitude, b.longitude, b.area_m2, b.confidence,
+                       b.geometry_wkt, b.full_plus_code, b.source_file
+                FROM building_index AS idx
+                JOIN buildings AS b ON b.id = idx.id
+                WHERE idx.max_lat >= ? AND idx.min_lat <= ?
+                  AND idx.max_lon >= ? AND idx.min_lon <= ?
+                ORDER BY b.confidence DESC
+                LIMIT 500
+                """,
+                (
+                    latitude - latitude_delta,
+                    latitude + latitude_delta,
+                    longitude - longitude_delta,
+                    longitude + longitude_delta,
+                ),
+            ).fetchall()
+        for row in rows:
+            coordinates = wkt_polygon_to_coordinates(row[5])
+            if not coordinates:
+                continue
+            features.append({
+                "type": "Feature",
+                "id": f"open-buildings-{row[0]}",
+                "properties": {
+                    "building_id": row[0],
+                    "area_m2": row[3],
+                    "confidence": row[4],
+                    "full_plus_code": row[6],
+                    "source_file": row[7],
+                },
+                "geometry": {"type": "Polygon", "coordinates": coordinates},
+            })
+    if not features:
+        features = public_buildings_nearby(latitude, longitude, radius_m)
+        provider = "Google Open Buildings V3 · public Gauteng pilot extract"
+    if not features:
         return 503, {
             "status": "not_ready",
-            "message": "The Gauteng Open Buildings extract is still being prepared.",
+            "message": "No public building footprint extract covers this location yet.",
             "source": "Google Open Buildings V3",
         }
-    features = []
-    with sqlite3.connect(OPEN_BUILDINGS_DB_PATH) as connection:
-        rows = connection.execute(
-            """
-            SELECT b.id, b.latitude, b.longitude, b.area_m2, b.confidence,
-                   b.geometry_wkt, b.full_plus_code, b.source_file
-            FROM building_index AS idx
-            JOIN buildings AS b ON b.id = idx.id
-            WHERE idx.max_lat >= ? AND idx.min_lat <= ?
-              AND idx.max_lon >= ? AND idx.min_lon <= ?
-            ORDER BY b.confidence DESC
-            LIMIT 500
-            """,
-            (
-                latitude - latitude_delta,
-                latitude + latitude_delta,
-                longitude - longitude_delta,
-                longitude + longitude_delta,
-            ),
-        ).fetchall()
-    for row in rows:
-        coordinates = wkt_polygon_to_coordinates(row[5])
-        if not coordinates:
-            continue
-        features.append({
-            "type": "Feature",
-            "id": f"open-buildings-{row[0]}",
-            "properties": {
-                "building_id": row[0],
-                "area_m2": row[3],
-                "confidence": row[4],
-                "full_plus_code": row[6],
-                "source_file": row[7],
-            },
-            "geometry": {"type": "Polygon", "coordinates": coordinates},
-        })
     return 200, {
         "status": "ok",
-        "provider": "Google Open Buildings V3",
+        "provider": provider,
         "center": {"latitude": latitude, "longitude": longitude},
         "radius_m": radius_m,
         "feature_count": len(features),

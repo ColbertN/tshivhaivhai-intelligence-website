@@ -8,6 +8,8 @@ Hugging Face is the default provider. Any provider that exposes an OpenAI-compat
 
 Copy the website's `.env.example` to `.env`, add a Hugging Face token with Inference Providers permission, and start the website with `START_WEBSITE.ps1`. The launcher loads `.env` automatically; the browser never receives this token. Keep `.env` private and never commit it.
 
+The token itself can be created without paying, but hosted Inference Providers are not unlimited free inference. If the gateway returns HTTP 402, add inference credits or configure a separately billed provider key. See the [Hugging Face pricing guide](https://huggingface.co/docs/inference-providers/en/pricing).
+
 ```powershell
 $env:HF_TOKEN = "hf_your_server_token"
 $env:LLM_BASE_URL = "https://router.huggingface.co/v1"

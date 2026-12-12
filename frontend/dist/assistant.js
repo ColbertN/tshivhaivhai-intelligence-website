@@ -46,7 +46,8 @@
           body: JSON.stringify({ question: text, language: language?.value || "en", context })
         }).then(async (res) => { const payload = await res.json(); if (!res.ok) throw new Error(payload.error || "Assistant request failed."); return payload; });
         if (response) { response.hidden = false; response.innerHTML = `<p>${renderMarkdown(result.answer || "No explanation was returned.")}</p>`; }
-        setStatus(result.status === "fallback" ? "Offline evidence preview · start Qwen through Ollama or vLLM for live multilingual answers." : "Evidence explanation returned.", result.status === "fallback" ? "notice" : "success");
+        const billingRequired = /402|payment required|credits/i.test(result.detail || "");
+        setStatus(result.status === "fallback" ? (billingRequired ? "Hugging Face is connected, but this account has no inference credits. Showing the offline evidence preview." : "Offline evidence preview - the Hugging Face request did not return a live answer.") : "Evidence explanation returned.", result.status === "fallback" ? "notice" : "success");
       } catch (error) {
         const message = error instanceof TypeError && error.message === "Failed to fetch"
           ? "Assistant gateway unavailable. Start the site with START_WEBSITE.ps1 so port 4300 is running."

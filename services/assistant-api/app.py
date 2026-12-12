@@ -1,8 +1,8 @@
 """Private-first assistant gateway for the Tshivhaivhai website.
 
 The gateway accepts a small, sanitised result context and forwards it to an
-OpenAI-compatible local open-weight model such as Qwen through Ollama or
-vLLM. It deliberately does not accept raw CSV files, images, model weights or
+OpenAI-compatible open-weight model through Hugging Face Inference Providers.
+It deliberately does not accept raw CSV files, images, model weights or
 arbitrary provider/model names from the browser.
 """
 
@@ -119,7 +119,7 @@ def fallback_answer(question: str, context: dict[str, Any], language: str) -> st
         f"Offline evidence explainer · selected language: {language_note}\n\n"
         f"{answer}\n\n"
         "The open-weight model is not running, so this is a rule-based preview in English. "
-        "Start Qwen through Ollama or vLLM to receive a full answer in the selected language."
+        "Configure the Hugging Face gateway to receive a full answer in the selected language."
     )
 
 
@@ -215,7 +215,7 @@ def chat_fallback(question: str, language: str) -> str:
     else:
         answer = "This learning agent is ready to teach data science, Python, pandas, machine learning and PySpark. Choose a lesson below or ask a specific question such as: 'What is a DataFrame?'"
     language_name = LANGUAGES.get(language, "English")
-    return f"Offline learning preview · selected language: {language_name}\n\n{answer}\n\nThe open-weight model is not running, so this preview is in English. Start Qwen through Ollama or vLLM for a full multilingual explanation."
+    return f"Offline learning preview · selected language: {language_name}\n\n{answer}\n\nThe Hugging Face model did not return a live answer, so this preview is in English. Check the gateway token, model availability and request logs."
 
 
 class Handler(BaseHTTPRequestHandler):

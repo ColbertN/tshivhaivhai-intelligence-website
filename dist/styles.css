@@ -126,6 +126,8 @@ p { line-height: 1.7; }
 .public-demo-card:hover, .public-demo-card:focus-visible { transform: translateY(-4px); border-color: var(--gold-light); background: #12354b; }
 .public-demo-card-featured { background: rgba(201,162,39,.13); border-color: rgba(224,201,106,.5); }
 .public-demo-card-featured:hover, .public-demo-card-featured:focus-visible { background: rgba(201,162,39,.2); }
+.public-demo-card-solar { border-color: rgba(0,166,166,.48); background: linear-gradient(145deg, #0d2a3d, rgba(0,166,166,.14)); }
+.public-demo-card-solar:hover, .public-demo-card-solar:focus-visible { border-color: var(--teal); background: linear-gradient(145deg, #12354b, rgba(0,166,166,.2)); }
 .public-demo-number { color: var(--gold-light); font-size: 11px; font-weight: 800; letter-spacing: .14em; }
 .public-demo-industry { display: block; margin-top: 27px; color: var(--teal); font-size: 9px; font-weight: 850; letter-spacing: .12em; }
 .public-demo-card h3 { max-width: 330px; margin: 10px 0 9px; font-size: 23px; }

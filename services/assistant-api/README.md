@@ -26,3 +26,5 @@ python app.py --port 4300
 ```
 
 The browser never receives the model API key. Keep provider credentials in the gateway environment only.
+
+If no model is running, the website uses a narrow offline evidence explainer. It now routes common questions differently (features, holdout testing, solar/battery assumptions and limitations), but it is not a multilingual LLM. The selected language is passed to the live model; it cannot translate an answer by itself.

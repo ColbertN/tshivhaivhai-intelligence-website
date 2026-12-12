@@ -46,7 +46,7 @@
           body: JSON.stringify({ question: text, language: language?.value || "en", context })
         }).then(async (res) => { const payload = await res.json(); if (!res.ok) throw new Error(payload.error || "Assistant request failed."); return payload; });
         if (response) { response.hidden = false; response.innerHTML = `<p>${renderMarkdown(result.answer || "No explanation was returned.")}</p>`; }
-        setStatus(result.status === "fallback" ? "Assistant bridge ready · start Qwen through Ollama or vLLM for live answers." : "Evidence explanation returned.", result.status === "fallback" ? "notice" : "success");
+        setStatus(result.status === "fallback" ? "Offline evidence preview · start Qwen through Ollama or vLLM for live multilingual answers." : "Evidence explanation returned.", result.status === "fallback" ? "notice" : "success");
       } catch (error) {
         setStatus(error.message || "The assistant could not respond.", "error");
       } finally {
@@ -57,7 +57,7 @@
     root.querySelectorAll("[data-assistant-prompt]").forEach((button) => button.addEventListener("click", () => { if (question) question.value = button.dataset.assistantPrompt; ask(button.dataset.assistantPrompt); }));
     submit?.addEventListener("click", () => ask());
     question?.addEventListener("keydown", (event) => { if ((event.ctrlKey || event.metaKey) && event.key === "Enter") ask(); });
-    setStatus(assistantBase ? "Ready for an evidence-led question." : "Local preview first · public assistant endpoint not configured.", assistantBase ? "" : "notice");
+    setStatus(assistantBase ? "Bridge ready · a local open-weight model is required for live answers." : "Local preview first · public assistant endpoint not configured.", "notice");
   }
 
   function setContext(nextContext) {

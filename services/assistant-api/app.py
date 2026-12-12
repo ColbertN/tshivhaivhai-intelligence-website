@@ -50,20 +50,64 @@ def clean_context(value: Any) -> Any:
     return str(value)
 
 
-def fallback_answer(context: dict[str, Any], language: str) -> str:
+def _feature_names(context: dict[str, Any]) -> list[str]:
+    rows = context.get("top_features") or []
+    names = []
+    for row in rows:
+        if isinstance(row, dict) and row.get("feature"):
+            names.append(str(row["feature"]))
+    return names[:5]
+
+
+def _prediction_label(context: dict[str, Any]) -> str:
+    prediction = context.get("prediction")
+    if isinstance(prediction, list):
+        if not prediction:
+            return "the uploaded data"
+        first = prediction[0]
+        if isinstance(first, dict):
+            for key in ("prediction", "risk_band", "label", "class"):
+                if first.get(key) is not None:
+                    return str(first[key])
+        return f"{len(prediction)} scored records"
+    if isinstance(prediction, dict):
+        if prediction.get("pv_detected") is True:
+            return "PV-like pixels were detected"
+        if prediction.get("pv_detected") is False:
+            return "no PV threshold crossing was detected"
+        return ", ".join(f"{key}: {value}" for key, value in list(prediction.items())[:3])
+    return str(prediction or context.get("summary") or "an exploratory result")
+
+
+def fallback_answer(question: str, context: dict[str, Any], language: str) -> str:
+    """Give a useful, question-specific offline answer while the model is unavailable.
+
+    This is intentionally narrow: it explains the visible evidence but never
+    pretends to be a multilingual LLM. The selected language is reported so
+    users know that live translation requires Qwen/Ollama or vLLM.
+    """
     title = context.get("title") or "the result"
-    prediction = context.get("prediction") or context.get("summary") or "an exploratory result"
+    prediction = _prediction_label(context)
     limitations = context.get("limitations") or "Review the evidence and validate the result before using it for a decision."
-    if language != "en":
-        return (
-            f"The local assistant is connected, but no open-weight model is running yet. "
-            f"The current result for {title} is: {prediction}. English technical terms will be retained "
-            f"until the selected language model is available. Limitation: {limitations}"
-        )
+    question_lower = question.lower()
+    features = ", ".join(_feature_names(context)) or "the displayed features"
+    metrics = context.get("metrics") or {}
+    if any(term in question_lower for term in ("feature", "shap", "important", "influence", "driver")):
+        answer = f"The strongest visible evidence is: {features}. Feature importance shows association with the model output; it does not prove that a feature caused the outcome."
+    elif any(term in question_lower for term in ("holdout", "test", "evaluation", "metric", "accuracy", "auc", "brier", "performance")):
+        answer = f"The holdout comparison is the model's reference on data kept aside during evaluation. Compare its score distribution and metrics with the uploaded data. The available metrics are: {metrics or 'not supplied for this run'}."
+    elif any(term in question_lower for term in ("battery", "load", "inverter", "panel", "solar")):
+        answer = f"This solar result is evidence from imagery, not an installed-system verification. A battery or inverter estimate is indicative because it depends on household or site load, backup duration, tariffs and equipment choices. The visible result is: {prediction}."
+    elif any(term in question_lower for term in ("limit", "trust", "verify", "check", "safe", "rely")):
+        answer = f"Before relying on {title}, check the data source, coverage, labels, holdout performance and whether the new case resembles the testing data. Current limitation: {limitations}"
+    else:
+        answer = f"For {title}, the visible result is {prediction}. Ask about features, holdout performance, limitations or the next validation step for a more focused explanation."
+    language_note = LANGUAGES.get(language, "English")
     return (
-        f"The local assistant is connected, but no open-weight model is running yet. "
-        f"The current result for {title} is: {prediction}. Start Ollama or vLLM and try again. "
-        f"Important limitation: {limitations}"
+        f"Offline evidence explainer · selected language: {language_note}\n\n"
+        f"{answer}\n\n"
+        "The open-weight model is not running, so this is a rule-based preview in English. "
+        "Start Qwen through Ollama or vLLM to receive a full answer in the selected language."
     )
 
 
@@ -153,7 +197,7 @@ class Handler(BaseHTTPRequestHandler):
                 answer = call_model(question, language, context)
                 self._send(200, {"status": "ok", "mode": "open-weight-model", "answer": answer, "language": language})
             except (urllib.error.URLError, TimeoutError, ValueError, json.JSONDecodeError) as error:
-                self._send(200, {"status": "fallback", "mode": "setup", "answer": fallback_answer(context, language), "detail": str(error)[:180]})
+                self._send(200, {"status": "fallback", "mode": "rule-based-preview", "answer": fallback_answer(question, context, language), "detail": str(error)[:180]})
         except (ValueError, json.JSONDecodeError) as error:
             self._send(400, {"status": "error", "error": str(error)})
 

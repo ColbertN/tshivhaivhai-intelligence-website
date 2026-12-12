@@ -31,6 +31,7 @@ let parsedRows = [];
 let parsedHeaders = [];
 let lastResult = null;
 let selectedImage = null;
+const demoModelId = new URLSearchParams(window.location.search).get("demo");
 
 const testingSamples = {
   "credit-risk": "credit-risk-validation-sample.csv",
@@ -276,6 +277,21 @@ async function parseFile(file) {
   renderReadiness(); runButton.disabled = !selectedModel || selectedModel.status !== "ready" || !parsedRows.length; setStatus(`${parsedRows.length.toLocaleString()} rows ready for local analysis.`);
 }
 
+async function loadDemoSample(model) {
+  const filename = testingSamples[model?.id];
+  if (!filename || model?.kind === "image-classification") return;
+  try {
+    setStatus("Loading the prepared public research sample…");
+    const response = await fetch(encodeURI(`testing sample/${filename}`), { cache: "no-store" });
+    if (!response.ok) throw new Error("The public sample could not be loaded.");
+    const file = new File([await response.blob()], filename, { type: "text/csv" });
+    await parseFile(file);
+    window.setTimeout(() => runAnalysis(), 150);
+  } catch (error) {
+    setStatus(error.message || "The public sample could not be loaded.", "error");
+  }
+}
+
 function readAsDataUrl(file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -328,7 +344,7 @@ async function runImageAnalysis() {
 
 async function loadModels() {
   if (!modellingApiBase) { labStatus.textContent = "Modelling service not connected"; return; }
-  try { const response = await fetch(`${modellingApiBase}/api/models`); if (!response.ok) throw new Error("unavailable"); const payload = await response.json(); models = (payload.models || []).filter((model) => !hiddenModelIds.has(model.id)); labStatus.textContent = "Modelling service connected"; renderModels(); if (models[0]) await selectModel(models[0].id); } catch (error) { labStatus.textContent = "Modelling service unavailable"; modelCards.innerHTML = `<div class="service-offline"><strong>Modelling service is starting or unavailable.</strong><p>Please try again in a moment. The public preview will activate when the service is live.</p></div>`; }
+  try { const response = await fetch(`${modellingApiBase}/api/models`); if (!response.ok) throw new Error("unavailable"); const payload = await response.json(); models = (payload.models || []).filter((model) => !hiddenModelIds.has(model.id)); labStatus.textContent = "Modelling service connected"; renderModels(); const requestedModel = demoModelId && models.find((model) => model.id === demoModelId); const initialModel = requestedModel || models[0]; if (initialModel) { await selectModel(initialModel.id); if (requestedModel && requestedModel.status === "ready") await loadDemoSample(requestedModel); } } catch (error) { labStatus.textContent = "Modelling service unavailable"; modelCards.innerHTML = `<div class="service-offline"><strong>Modelling service is starting or unavailable.</strong><p>Please try again in a moment. The public preview will activate when the service is live.</p></div>`; }
 }
 
 async function refreshModelStatuses() {

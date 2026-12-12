@@ -24,6 +24,7 @@ const inputContract = document.querySelector("#input-contract");
 const resultsSection = document.querySelector("#results");
 let models = [];
 let selectedModel = null;
+const hiddenModelIds = new Set(["agriculture-crop-image"]);
 let parsedRows = [];
 let parsedHeaders = [];
 let lastResult = null;
@@ -83,7 +84,12 @@ function modelCard(model) {
   return `<article class="model-catalog-card ${selectedModel?.id === model.id ? "is-selected" : ""}" data-model-id="${model.id}"><div class="model-card-top"><span class="model-icon ${accent}">${icon}</span><span class="model-status ${model.status}"><i></i>${status}</span></div><span class="panel-kicker">${kindLabel}</span><span class="model-industry">${model.industry || "Research capability"}</span><h3>${model.title}</h3><p>${model.description}</p><div class="model-tags"><span>${method}</span><span>SHAP</span><span>${evidence}</span></div><button class="button ${selectedModel?.id === model.id ? "button-gold" : "button-outline"}" data-select-model="${model.id}" type="button">${selectedModel?.id === model.id ? "Selected" : model.status === "planned" ? "View roadmap" : "Explore model"}</button></article>`;
 }
 
-function renderModels() { if (modelCards) modelCards.innerHTML = models.map(modelCard).join(""); }
+function renderModels() {
+  if (!modelCards) return;
+  modelCards.innerHTML = models.length
+    ? models.map(modelCard).join("")
+    : `<div class="service-offline"><strong>Agriculture image modelling is temporarily offline.</strong><p>The image model is being rebuilt privately after validation review. It is not available in this public preview.</p></div>`;
+}
 
 function renderModelContext() {
   if (!modelContext || !selectedModel) return;
@@ -238,7 +244,7 @@ async function runImageAnalysis() {
 
 async function loadModels() {
   if (!modellingApiBase) { labStatus.textContent = "Modelling service not connected"; return; }
-  try { const response = await fetch(`${modellingApiBase}/api/models`); if (!response.ok) throw new Error("unavailable"); const payload = await response.json(); models = payload.models || []; labStatus.textContent = "Modelling service connected"; renderModels(); if (models[0]) await selectModel(models[0].id); } catch (error) { labStatus.textContent = "Modelling service unavailable"; modelCards.innerHTML = `<div class="service-offline"><strong>Modelling service is starting or unavailable.</strong><p>Please try again in a moment. The public preview will activate when the service is live.</p></div>`; }
+  try { const response = await fetch(`${modellingApiBase}/api/models`); if (!response.ok) throw new Error("unavailable"); const payload = await response.json(); models = (payload.models || []).filter((model) => !hiddenModelIds.has(model.id)); labStatus.textContent = "Modelling service connected"; renderModels(); if (models[0]) await selectModel(models[0].id); } catch (error) { labStatus.textContent = "Modelling service unavailable"; modelCards.innerHTML = `<div class="service-offline"><strong>Modelling service is starting or unavailable.</strong><p>Please try again in a moment. The public preview will activate when the service is live.</p></div>`; }
 }
 
 async function refreshModelStatuses() {
@@ -247,7 +253,7 @@ async function refreshModelStatuses() {
     const response = await fetch(`${modellingApiBase}/api/models`);
     if (!response.ok) return;
     const payload = await response.json();
-    models = payload.models || [];
+    models = (payload.models || []).filter((model) => !hiddenModelIds.has(model.id));
     if (selectedModel) {
       const refreshed = models.find((model) => model.id === selectedModel.id);
       if (refreshed) selectedModel = refreshed;

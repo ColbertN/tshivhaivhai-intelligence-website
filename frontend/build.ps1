@@ -25,6 +25,8 @@ if (Test-Path -LiteralPath (Join-Path $sourceDirectory "modelling.js")) {
   Copy-Item -LiteralPath (Join-Path $sourceDirectory "modelling.js") -Destination (Join-Path $distDirectory "modelling.js") -Force
 }
 Copy-Item -LiteralPath (Join-Path $publicDirectory "favicon.svg") -Destination (Join-Path $distDirectory "favicon.svg") -Force
+Copy-Item -LiteralPath (Join-Path $publicDirectory "robots.txt") -Destination (Join-Path $distDirectory "robots.txt") -Force
+Copy-Item -LiteralPath (Join-Path $publicDirectory "sitemap.xml") -Destination (Join-Path $distDirectory "sitemap.xml") -Force
 Copy-Item -LiteralPath (Join-Path $publicDirectory "assets\logo.png") -Destination (Join-Path $distAssetsDirectory "logo.png") -Force
 Copy-Item -LiteralPath (Join-Path $publicDirectory "assets\founder-portrait.jpg") -Destination (Join-Path $distAssetsDirectory "founder-portrait.jpg") -Force
 New-Item -ItemType Directory -Force -Path (Join-Path $distDirectory "documents") | Out-Null

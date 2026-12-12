@@ -15,6 +15,8 @@ Copy-Item -LiteralPath (Join-Path $frontendDist "app.js") -Destination (Join-Pat
 Copy-Item -LiteralPath (Join-Path $frontendDist "modelling.html") -Destination (Join-Path $publicDist "modelling.html") -Force
 Copy-Item -LiteralPath (Join-Path $frontendDist "modelling.js") -Destination (Join-Path $publicDist "modelling.js") -Force
 Copy-Item -LiteralPath (Join-Path $frontendDist "favicon.svg") -Destination (Join-Path $publicDist "favicon.svg") -Force
+Copy-Item -LiteralPath (Join-Path $frontendDist "robots.txt") -Destination (Join-Path $publicDist "robots.txt") -Force
+Copy-Item -LiteralPath (Join-Path $frontendDist "sitemap.xml") -Destination (Join-Path $publicDist "sitemap.xml") -Force
 Set-Content -LiteralPath (Join-Path $publicDist "CNAME") -Value "www.tshivhaivhaiintelligence.co.za" -Encoding ascii
 New-Item -ItemType Directory -Force -Path (Join-Path $publicDist "assets") | Out-Null
 Copy-Item -LiteralPath (Join-Path $frontendDist "assets\logo.png") -Destination (Join-Path $publicDist "assets\logo.png") -Force

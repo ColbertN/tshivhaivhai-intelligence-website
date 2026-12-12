@@ -6,7 +6,7 @@ Hugging Face is the default provider. Any provider that exposes an OpenAI-compat
 
 ## Local setup
 
-Create a Hugging Face token with Inference Providers permission and keep it in the server environment. Hugging Face's router is the default provider; the browser never receives this token.
+Copy the website's `.env.example` to `.env`, add a Hugging Face token with Inference Providers permission, and start the website with `START_WEBSITE.ps1`. The launcher loads `.env` automatically; the browser never receives this token. Keep `.env` private and never commit it.
 
 ```powershell
 $env:HF_TOKEN = "hf_your_server_token"

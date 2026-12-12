@@ -15,6 +15,25 @@ $assistantApiScript = Join-Path $websiteRoot "services\assistant-api\app.py"
 $assistantApiPort = 4300
 $python = (Get-Command python -ErrorAction Stop).Source
 
+$envFile = Join-Path $websiteRoot ".env"
+if (Test-Path -LiteralPath $envFile) {
+  foreach ($line in Get-Content -LiteralPath $envFile) {
+    $trimmedLine = $line.Trim()
+    if ([string]::IsNullOrWhiteSpace($trimmedLine) -or $trimmedLine.StartsWith("#")) { continue }
+    if ($trimmedLine -match '^(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$') {
+      $variableName = $matches[1]
+      $variableValue = $matches[2].Trim()
+      if ($variableValue.Length -ge 2 -and (($variableValue.StartsWith('"') -and $variableValue.EndsWith('"')) -or ($variableValue.StartsWith("'") -and $variableValue.EndsWith("'")))) {
+        $variableValue = $variableValue.Substring(1, $variableValue.Length - 2)
+      }
+      if ([string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable($variableName, "Process"))) {
+        Set-Item -Path ("Env:{0}" -f $variableName) -Value $variableValue
+      }
+    }
+  }
+  Write-Host "Loaded local assistant settings from .env"
+}
+
 if (-not (Test-Path -LiteralPath $apiScript)) {
   throw "Solar Intelligence API script was not found at $apiScript"
 }

@@ -154,7 +154,7 @@ async function selectModel(id) {
   setStatus(selectedModel.status === "ready" ? (selectedModel.kind === "image-classification" ? "Model ready. Upload a crop image to begin." : "Model ready. Upload compatible data to begin.") : "The local service is still preparing this model.");
 }
 
-function renderDistribution(values, kind, comparison = null) {
+function renderDistributionLegacy(values, kind, comparison = null) {
   const target = document.querySelector("#distribution-chart");
   if (!target) return;
   const reference = comparison?.score_distribution?.reference || [];
@@ -168,6 +168,20 @@ function renderDistribution(values, kind, comparison = null) {
   document.querySelector("#distribution-note").textContent = kind === "classification" || kind === "image-classification" ? "Score distribution: held-out testing reference compared with this upload." : "Prediction distribution: held-out testing reference compared with this upload.";
 }
 
+function renderDistribution(values, kind, comparison = null) {
+  const target = document.querySelector("#distribution-chart");
+  if (!target) return;
+  const reference = comparison?.score_distribution?.reference || [];
+  const uploaded = comparison?.score_distribution?.uploaded || values || [];
+  if (!reference.length && !uploaded.length) { target.innerHTML = "<p class='empty-chart'>No prediction distribution available.</p>"; return; }
+  const chart = (items, label, colour) => {
+    const max = Math.max(...items.map((item) => item.count), 1);
+    return `<div class="distribution-panel"><strong>${label}</strong>${items.map((item) => `<div class="distribution-row"><span>${item.label}</span><div><i class="${colour}" style="width:${Math.max(item.count ? 3 : 0, item.count / max * 100)}%"></i></div><b>${item.count}</b></div>`).join("")}</div>`;
+  };
+  target.innerHTML = `<div class="distribution-split">${reference.length ? chart(reference, "Holdout testing reference", "reference-bar") : ""}${uploaded.length ? chart(uploaded, "Uploaded data", "uploaded-bar") : ""}</div>`;
+  document.querySelector("#distribution-note").textContent = kind === "classification" || kind === "image-classification" ? "Each panel uses its own score range; compare the shape and concentration, not the raw bin labels." : "Each panel uses its own prediction range; compare the shape and concentration, not the raw bin labels.";
+}
+
 function renderExplanations(items, comparison = null) {
   const target = document.querySelector("#explanation-list");
   if (!target) return;
@@ -177,8 +191,9 @@ function renderExplanations(items, comparison = null) {
   const rows = [...new Set([...reference, ...uploaded].map((item) => item.feature))].slice(0, 8);
   const refByFeature = Object.fromEntries(reference.map((item) => [item.feature, item.importance]));
   const uploadByFeature = Object.fromEntries(uploaded.map((item) => [item.feature, item.importance]));
-  const max = Math.max(...rows.flatMap((feature) => [refByFeature[feature] || 0, uploadByFeature[feature] || 0]), 0.0001);
-  target.innerHTML = `<div class="comparison-legend"><span><i class="legend-swatch reference"></i>Holdout reference</span><span><i class="legend-swatch uploaded"></i>Uploaded data</span></div>${rows.map((feature) => { const ref = refByFeature[feature] || 0; const upload = uploadByFeature[feature] || 0; return `<div class="importance-compare"><div class="explanation-label"><span>${feature}</span><strong>${formatMetric(upload || ref, 3)}</strong></div><div class="importance-bars"><i class="reference-bar" style="width:${ref / max * 100}%"></i><i class="uploaded-bar" style="width:${upload / max * 100}%"></i></div></div>`; }).join("")}`;
+  const refMax = Math.max(...reference.map((item) => item.importance), 0.0001);
+  const uploadMax = Math.max(...uploaded.map((item) => item.importance), 0.0001);
+  target.innerHTML = `<div class="comparison-legend"><span><i class="legend-swatch reference"></i>Holdout reference</span><span><i class="legend-swatch uploaded"></i>Uploaded data</span></div>${rows.map((feature) => { const ref = refByFeature[feature] || 0; const upload = uploadByFeature[feature] || 0; return `<div class="importance-compare"><div class="explanation-label"><span>${feature}</span><strong>H ${formatMetric(ref, 3)} · U ${formatMetric(upload, 3)}</strong></div><div class="importance-bars"><i class="reference-bar" style="width:${ref / refMax * 100}%"></i><i class="uploaded-bar" style="width:${upload / uploadMax * 100}%"></i></div></div>`; }).join("")}`;
 }
 
 function renderCalibrationLegacy(metrics, kind) {

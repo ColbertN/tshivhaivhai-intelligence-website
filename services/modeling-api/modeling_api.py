@@ -207,6 +207,7 @@ class ModelState:
         self.tuning: dict[str, Any] = {}
         self.training_rows = 0
         self.reference_rows: list[dict[str, Any]] = []
+        self.reference_explanations: list[dict[str, Any]] = []
         self.classes: list[str] = []
         self.n_classes = 2
 
@@ -229,6 +230,7 @@ class ModelState:
             "training_rows": self.training_rows,
             "metrics": self.metrics,
             "tuning": self.tuning,
+            "reference_explanations": self.reference_explanations,
         }
 
 
@@ -678,6 +680,7 @@ class ModelRegistry:
                 state.reference_rows = X_test.head(3).to_dict(orient="records")
             state.preprocessor = preprocessor
             state.feature_names = feature_names
+            state.reference_explanations, _ = _shap_summary(state.base_model, X_test_t, state.feature_names)
             with self.lock:
                 state.status = "ready"
         except Exception as error:
@@ -719,7 +722,8 @@ class ModelRegistry:
                 row.update({"row": index + 1, "prediction": "Review" if score >= threshold else "Typical", "anomaly_score": score, "review_priority": "High" if score >= threshold else "Routine"})
                 predictions.append(row)
             global_explanations, local_explanations = _shap_summary(state.base_model, transformed, state.feature_names)
-            return {"predictions": predictions, "metrics": None, "explanations": global_explanations, "local_explanations": local_explanations, "distribution": _bin_values(anomaly_score), "rows_scored": len(frame), "truncated": len(rows) == MAX_SCORE_ROWS}
+            distribution = _bin_values(anomaly_score)
+            return {"predictions": predictions, "metrics": None, "explanations": global_explanations, "local_explanations": local_explanations, "distribution": distribution, "comparison": {"score_distribution": {"reference": state.metrics.get("prediction_bins", []), "uploaded": distribution}, "feature_importance": {"reference": state.reference_explanations, "uploaded": global_explanations}}, "rows_scored": len(frame), "truncated": len(rows) == MAX_SCORE_ROWS}
         if state.kind == "classification":
             probabilities = state.model.predict_proba(transformed)
             multiclass = state.n_classes > 2
@@ -767,7 +771,8 @@ class ModelRegistry:
                         "calibration": _calibration_points(y_true, probability),
                     }
             global_explanations, local_explanations = _shap_summary(state.base_model, transformed, state.feature_names)
-            return {"predictions": predictions, "metrics": metrics, "explanations": global_explanations, "local_explanations": local_explanations, "distribution": _bin_values(confidence if multiclass else probability), "rows_scored": len(frame), "truncated": len(rows) == MAX_SCORE_ROWS}
+            distribution = _bin_values(confidence if multiclass else probability)
+            return {"predictions": predictions, "metrics": metrics, "explanations": global_explanations, "local_explanations": local_explanations, "distribution": distribution, "comparison": {"score_distribution": {"reference": state.metrics.get("prediction_bins", []), "uploaded": distribution}, "feature_importance": {"reference": state.reference_explanations, "uploaded": global_explanations}}, "rows_scored": len(frame), "truncated": len(rows) == MAX_SCORE_ROWS}
         prediction = state.model.predict(transformed)
         interval = float(state.metrics.get("prediction_interval_90", 0.0))
         predictions = []
@@ -782,7 +787,8 @@ class ModelRegistry:
             if valid.any():
                 metrics = {"mae": float(mean_absolute_error(y_true.to_numpy()[valid], prediction[valid])), "rmse": float(math.sqrt(mean_squared_error(y_true.to_numpy()[valid], prediction[valid]))), "r2": float(r2_score(y_true.to_numpy()[valid], prediction[valid]))}
         global_explanations, local_explanations = _shap_summary(state.base_model, transformed, state.feature_names)
-        return {"predictions": predictions, "metrics": metrics, "explanations": global_explanations, "local_explanations": local_explanations, "distribution": _bin_values(prediction), "rows_scored": len(frame), "truncated": len(rows) == MAX_SCORE_ROWS}
+        distribution = _bin_values(prediction)
+        return {"predictions": predictions, "metrics": metrics, "explanations": global_explanations, "local_explanations": local_explanations, "distribution": distribution, "comparison": {"score_distribution": {"reference": state.metrics.get("prediction_bins", []), "uploaded": distribution}, "feature_importance": {"reference": state.reference_explanations, "uploaded": global_explanations}}, "rows_scored": len(frame), "truncated": len(rows) == MAX_SCORE_ROWS}
 
 
 REGISTRY = ModelRegistry()

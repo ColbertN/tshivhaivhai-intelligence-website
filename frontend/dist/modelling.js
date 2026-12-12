@@ -154,24 +154,34 @@ async function selectModel(id) {
   setStatus(selectedModel.status === "ready" ? (selectedModel.kind === "image-classification" ? "Model ready. Upload a crop image to begin." : "Model ready. Upload compatible data to begin.") : "The local service is still preparing this model.");
 }
 
-function renderDistribution(values, kind) {
+function renderDistribution(values, kind, comparison = null) {
   const target = document.querySelector("#distribution-chart");
   if (!target) return;
-  if (!values?.length) { target.innerHTML = "<p class='empty-chart'>No prediction distribution available.</p>"; return; }
-  const max = Math.max(...values.map((item) => item.count), 1);
-  target.innerHTML = values.map((item) => `<div class="distribution-row"><span>${item.label}</span><div><i style="width:${Math.max(3, item.count / max * 100)}%"></i></div><strong>${item.count}</strong></div>`).join("");
-  document.querySelector("#distribution-note").textContent = kind === "classification" || kind === "image-classification" ? "Predictions are grouped by estimated probability." : "Predictions are grouped by estimated value.";
+  const reference = comparison?.score_distribution?.reference || [];
+  const uploaded = comparison?.score_distribution?.uploaded || values || [];
+  if (!reference.length && !uploaded.length) { target.innerHTML = "<p class='empty-chart'>No prediction distribution available.</p>"; return; }
+  const labels = [...new Set([...reference, ...uploaded].map((item) => item.label))];
+  const refByLabel = Object.fromEntries(reference.map((item) => [item.label, item]));
+  const uploadByLabel = Object.fromEntries(uploaded.map((item) => [item.label, item]));
+  const max = Math.max(...[...reference, ...uploaded].map((item) => item.count), 1);
+  target.innerHTML = `<div class="comparison-legend"><span><i class="legend-swatch reference"></i>Holdout reference</span><span><i class="legend-swatch uploaded"></i>Uploaded data</span></div>${labels.map((label) => { const ref = refByLabel[label]?.count || 0; const upload = uploadByLabel[label]?.count || 0; return `<div class="distribution-compare"><span>${label}</span><div><i class="reference-bar" style="width:${Math.max(ref ? 3 : 0, ref / max * 100)}%"></i><i class="uploaded-bar" style="width:${Math.max(upload ? 3 : 0, upload / max * 100)}%"></i></div><strong>${upload || ref}</strong></div>`; }).join("")}`;
+  document.querySelector("#distribution-note").textContent = kind === "classification" || kind === "image-classification" ? "Score distribution: held-out testing reference compared with this upload." : "Prediction distribution: held-out testing reference compared with this upload.";
 }
 
-function renderExplanations(items) {
+function renderExplanations(items, comparison = null) {
   const target = document.querySelector("#explanation-list");
   if (!target) return;
-  if (!items?.length) { target.innerHTML = "<p class='empty-chart'>Explanation could not be calculated for this run.</p>"; return; }
-  const max = Math.max(...items.map((item) => item.importance), 0.0001);
-  target.innerHTML = items.slice(0, 7).map((item) => `<div class="explanation-row"><div class="explanation-label"><span>${item.feature}</span><strong>${formatMetric(item.importance, 3)}</strong></div><div class="explanation-bar"><i style="width:${Math.max(4, item.importance / max * 100)}%"></i></div></div>`).join("");
+  const reference = comparison?.feature_importance?.reference || [];
+  const uploaded = comparison?.feature_importance?.uploaded || items || [];
+  if (!reference.length && !uploaded.length) { target.innerHTML = "<p class='empty-chart'>Explanation could not be calculated for this run.</p>"; return; }
+  const rows = [...new Set([...reference, ...uploaded].map((item) => item.feature))].slice(0, 8);
+  const refByFeature = Object.fromEntries(reference.map((item) => [item.feature, item.importance]));
+  const uploadByFeature = Object.fromEntries(uploaded.map((item) => [item.feature, item.importance]));
+  const max = Math.max(...rows.flatMap((feature) => [refByFeature[feature] || 0, uploadByFeature[feature] || 0]), 0.0001);
+  target.innerHTML = `<div class="comparison-legend"><span><i class="legend-swatch reference"></i>Holdout reference</span><span><i class="legend-swatch uploaded"></i>Uploaded data</span></div>${rows.map((feature) => { const ref = refByFeature[feature] || 0; const upload = uploadByFeature[feature] || 0; return `<div class="importance-compare"><div class="explanation-label"><span>${feature}</span><strong>${formatMetric(upload || ref, 3)}</strong></div><div class="importance-bars"><i class="reference-bar" style="width:${ref / max * 100}%"></i><i class="uploaded-bar" style="width:${upload / max * 100}%"></i></div></div>`; }).join("")}`;
 }
 
-function renderCalibration(metrics, kind) {
+function renderCalibrationLegacy(metrics, kind) {
   const target = document.querySelector("#calibration-chart");
   const note = document.querySelector("#validation-note");
   const title = document.querySelector("#validation-title");
@@ -192,6 +202,39 @@ function renderCalibration(metrics, kind) {
     target.innerHTML = `<div class="interval-visual"><span>90%</span><div><i></i></div><span>prediction interval</span></div>`;
     note.textContent = "Regression uses a holdout residual interval rather than classification calibration.";
   }
+}
+
+function renderCalibration(metrics, kind) {
+  const target = document.querySelector("#calibration-chart");
+  const note = document.querySelector("#validation-note");
+  const title = document.querySelector("#validation-title");
+  if (kind === "classification" && metrics?.multiclass) {
+    title.textContent = "Multiclass validation";
+    target.innerHTML = `<div class="interval-visual"><span>${metrics.class_count || "Several"}</span><div><i></i></div><span>profile classes compared</span></div>`;
+    note.textContent = "This model compares several profile classes. Score distributions and feature-importance comparisons are shown above; a binary calibration curve is not applicable.";
+    return;
+  }
+  if (kind === "classification" && (metrics?.calibration?.length || selectedModel.metrics?.calibration?.length)) {
+    title.textContent = "Observed vs predicted probability";
+    const reference = selectedModel.metrics?.calibration || [];
+    const uploaded = metrics?.calibration || [];
+    const width = 520, height = 270, left = 48, right = 18, top = 18, bottom = 42;
+    const plotWidth = width - left - right, plotHeight = height - top - bottom;
+    const point = (item) => `${(left + item.predicted * plotWidth).toFixed(1)},${(top + (1 - item.observed) * plotHeight).toFixed(1)}`;
+    const curve = (points, colour) => points.length ? `<polyline points="${points.map(point).join(" ")}" fill="none" stroke="${colour}" stroke-width="3" stroke-linejoin="round"/>${points.map((item) => `<circle cx="${left + item.predicted * plotWidth}" cy="${top + (1 - item.observed) * plotHeight}" r="4" fill="${colour}"/>`).join("")}` : "";
+    target.innerHTML = `<div class="calibration-plot"><svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Observed versus predicted probability calibration plot"><line x1="${left}" y1="${top + plotHeight}" x2="${left + plotWidth}" y2="${top}" stroke="#73808c" stroke-width="2" stroke-dasharray="5 5"/><line x1="${left}" y1="${top}" x2="${left}" y2="${top + plotHeight}" stroke="#9aa8b3"/><line x1="${left}" y1="${top + plotHeight}" x2="${left + plotWidth}" y2="${top + plotHeight}" stroke="#9aa8b3"/>${[0, .5, 1].map((tick) => `<text x="${left + tick * plotWidth}" y="${height - 12}" text-anchor="middle">${tick}</text><text x="${left - 10}" y="${top + (1 - tick) * plotHeight + 4}" text-anchor="end">${tick}</text>`).join("")}${curve(reference, "#d4a91f")}${curve(uploaded, "#00a6a6")}<text x="${width / 2}" y="${height - 1}" text-anchor="middle">Mean predicted probability</text><text transform="translate(12 ${height / 2}) rotate(-90)" text-anchor="middle">Observed fraction positive</text></svg><div class="calibration-legend"><span><i class="legend-swatch perfect"></i>Perfectly calibrated</span>${reference.length ? "<span><i class=\"legend-swatch reference\"></i>Holdout testing</span>" : ""}${uploaded.length ? "<span><i class=\"legend-swatch uploaded\"></i>Uploaded labels</span>" : ""}</div></div>`;
+    note.textContent = uploaded.length ? `Uploaded Brier score: ${formatMetric(metrics.brier_score)} · compared with the held-out testing curve.` : "No target column was supplied; showing the model's held-out testing curve only.";
+    return;
+  }
+  if (kind === "image-classification") {
+    title.textContent = "Image model validation";
+    target.innerHTML = `<div class="interval-visual"><span>${metrics?.class_count || "Several"}</span><div><i></i></div><span>crop classes evaluated</span></div>`;
+    note.textContent = "Image explanations currently report the focused HOG / ensemble baseline; pixel-level saliency will be added after a farm-representative validation set is available.";
+    return;
+  }
+  title.textContent = "Validation and uncertainty";
+  target.innerHTML = `<div class="interval-visual"><span>90%</span><div><i></i></div><span>prediction interval</span></div>`;
+  note.textContent = "Regression uses a holdout residual interval rather than classification calibration.";
 }
 
 function renderLocal(items) {

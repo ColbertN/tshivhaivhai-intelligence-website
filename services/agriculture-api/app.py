@@ -18,7 +18,10 @@ from urllib.parse import urlparse
 
 import joblib
 import numpy as np
+import pandas as pd
 from PIL import Image
+from sklearn.calibration import calibration_curve
+from sklearn.metrics import accuracy_score, average_precision_score, brier_score_loss, f1_score, mean_absolute_error, mean_squared_error, r2_score, roc_auc_score
 
 
 SERVICE_ROOT = Path(__file__).resolve().parent
@@ -33,6 +36,8 @@ else:
     MODEL_METADATA = {}
 MODEL_CLASSES = MODEL_METADATA.get("classes") or (MODEL.classes_.tolist() if MODEL is not None else [])
 MODEL_METRICS = MODEL_METADATA.get("metrics") or {}
+PUBLIC_MODELS_PATH = SERVICE_ROOT / "public_models.joblib"
+PUBLIC_MODELS = joblib.load(PUBLIC_MODELS_PATH) if PUBLIC_MODELS_PATH.exists() else {}
 
 PUBLIC_MODEL_CATALOG = [
     {"id": "credit-risk", "title": "Credit risk explorer", "description": "A calibrated default-risk research model for risk ranking, reason codes and population-fit exploration.", "kind": "classification", "status": "planned", "industry": "Financial services / lending", "data_source": "Archived loan-performance research data; no customer data is uploaded to this public preview.", "data_needed": "One row per application or account with financial and credit-behaviour fields. The default target is optional for prediction-only scoring and required for evaluation.", "limitations": "Research evidence only; not an affordability, approval or regulatory decision system."},
@@ -43,6 +48,18 @@ PUBLIC_MODEL_CATALOG = [
     {"id": "investment-profile", "title": "Investment profile explorer", "description": "A small-sample profile model that explores which investment avenue best matches a stated investor profile.", "kind": "classification", "status": "planned", "industry": "Investments / wealth", "data_source": "A small investor-survey dataset in the private investments research archive.", "data_needed": "One row per investor profile with age, objectives, horizon, monitoring preference and survey responses.", "limitations": "Exploratory profiling, not financial advice or a recommendation to buy or sell."},
 ]
 
+for catalog_entry in PUBLIC_MODEL_CATALOG:
+    artifact = PUBLIC_MODELS.get(catalog_entry["id"])
+    catalog_entry.update({
+        "status": "ready" if artifact else "planned",
+        "target_column": artifact.get("target_column") if artifact else None,
+        "required_columns": artifact.get("required_columns", []) if artifact else [],
+        "classes": artifact.get("classes", []) if artifact else [],
+        "training_rows": artifact.get("training_rows") if artifact else None,
+        "metrics": artifact.get("metrics", {}) if artifact else {},
+        "tuning": {"method": "Public serving artifact; private training recipe withheld", "reference": "held-out testing split"},
+    })
+
 
 def json_default(value: Any) -> Any:
     if isinstance(value, (np.integer,)):
@@ -52,6 +69,115 @@ def json_default(value: Any) -> Any:
     if isinstance(value, np.ndarray):
         return value.tolist()
     return str(value)
+
+
+def public_bins(values: Any, count: int = 10) -> list[dict[str, Any]]:
+    values = np.asarray(values, dtype=float)
+    if len(values) == 0:
+        return []
+    low, high = float(np.nanmin(values)), float(np.nanmax(values))
+    if low == high:
+        high = low + 1.0
+    edges = np.linspace(low, high, count + 1)
+    counts, _ = np.histogram(values, bins=edges)
+    precision = 2 if low >= 0 and high <= 1 else 0
+    return [{"label": (f"{edges[index]:.{precision}f}" if precision else f"{edges[index]:,.0f}"), "count": int(counts[index]), "share": float(counts[index] / len(values))} for index in range(len(counts))]
+
+
+def public_calibration(y_true: np.ndarray, probability: np.ndarray) -> list[dict[str, float]]:
+    try:
+        observed, predicted = calibration_curve(y_true, probability, n_bins=8, strategy="quantile")
+        return [{"predicted": float(x), "observed": float(y)} for x, y in zip(predicted, observed)]
+    except Exception:
+        return []
+
+
+def public_explanations(artifact: dict[str, Any], transformed: Any) -> list[dict[str, Any]]:
+    importances = np.asarray(getattr(artifact["model"], "feature_importances_", []), dtype=float)
+    if not len(importances):
+        return []
+    matrix = np.asarray(transformed, dtype=float)
+    scale = np.mean(np.abs(matrix), axis=0) if matrix.ndim == 2 else np.ones(len(importances))
+    scores = importances * np.maximum(scale, 1e-9)
+    names = artifact.get("feature_names", [])
+    order = np.argsort(scores)[::-1][:10]
+    return [{"feature": names[index] if index < len(names) else f"feature_{index + 1}", "importance": float(scores[index])} for index in order]
+
+
+def score_public_model(model_id: str, rows: list[dict[str, Any]], target_column: str | None) -> dict[str, Any]:
+    artifact = PUBLIC_MODELS.get(model_id)
+    if not artifact:
+        raise ValueError("This public model is not currently available.")
+    if not rows:
+        raise ValueError("No CSV rows were supplied.")
+    frame = pd.DataFrame(rows[:5000]).replace({"": np.nan, "null": np.nan, "None": np.nan})
+    required = artifact["required_columns"]
+    missing = [column for column in required if column not in frame.columns]
+    if missing:
+        raise ValueError("Missing required columns: " + ", ".join(missing[:12]))
+    for column in artifact.get("numeric_columns", []):
+        if column in frame:
+            frame[column] = pd.to_numeric(frame[column], errors="coerce")
+    transformed = artifact["preprocessor"].transform(frame[required])
+    model = artifact["model"]
+    kind = artifact["kind"]
+    explanations = public_explanations(artifact, transformed)
+    metrics = None
+    if kind == "anomaly":
+        values = -model.score_samples(transformed)
+        threshold = float(artifact["metrics"].get("anomaly_threshold", np.quantile(values, 0.97)))
+        predictions = []
+        for index, row in frame.iterrows():
+            score = float(values[index])
+            output = {key: json_default(value) for key, value in row.to_dict().items()}
+            output.update({"row": index + 1, "prediction": "Review" if score >= threshold else "Typical", "anomaly_score": score, "review_priority": "High" if score >= threshold else "Routine"})
+            predictions.append(output)
+    elif kind == "classification":
+        probabilities = model.predict_proba(transformed)
+        classes = [str(value) for value in artifact.get("classes", model.classes_.tolist())]
+        multiclass = len(classes) > 2
+        if multiclass:
+            indices = np.argmax(probabilities, axis=1)
+            values = np.max(probabilities, axis=1)
+        else:
+            values = probabilities[:, 1]
+            indices = (values >= 0.5).astype(int)
+        predictions = []
+        for index, row in frame.iterrows():
+            output = {key: json_default(value) for key, value in row.to_dict().items()}
+            if multiclass:
+                output.update({"row": index + 1, "prediction": classes[int(indices[index])], "probability": float(values[index]), "class_probabilities": {classes[class_index]: float(probabilities[index, class_index]) for class_index in range(len(classes))}, "risk_band": "Higher confidence" if values[index] >= 0.6 else "Review"})
+            else:
+                output.update({"row": index + 1, "prediction": int(indices[index]), "probability": float(values[index]), "risk_band": "High" if values[index] >= 0.5 else "Lower"})
+            predictions.append(output)
+        if target_column and target_column in frame.columns:
+            target_values = frame[target_column].astype(str).map({label: index for index, label in enumerate(classes)})
+            valid = target_values.notna().to_numpy()
+            if valid.any():
+                y_true = target_values.to_numpy()[valid].astype(int)
+                if multiclass:
+                    scored = probabilities[valid]
+                    scored_prediction = np.argmax(scored, axis=1)
+                    metrics = {"multiclass": True, "class_count": len(classes), "accuracy": float(accuracy_score(y_true, scored_prediction)), "f1_weighted": float(f1_score(y_true, scored_prediction, average="weighted", zero_division=0)), "calibration": []}
+                else:
+                    probability = values[valid]
+                    prediction = (probability >= 0.5).astype(int)
+                    metrics = {"roc_auc": float(roc_auc_score(y_true, probability)) if len(np.unique(y_true)) > 1 else None, "average_precision": float(average_precision_score(y_true, probability)) if y_true.sum() else None, "f1_at_operating_threshold": float(f1_score(y_true, prediction, zero_division=0)), "operating_threshold": 0.5, "brier_score": float(brier_score_loss(y_true, probability)), "calibration": public_calibration(y_true, probability)}
+    else:
+        values = model.predict(transformed)
+        interval = float(artifact["metrics"].get("prediction_interval_90", 0.0))
+        predictions = []
+        for index, row in frame.iterrows():
+            output = {key: json_default(value) for key, value in row.to_dict().items()}
+            output.update({"row": index + 1, "prediction": float(values[index]), "lower": float(values[index] - interval), "upper": float(values[index] + interval)})
+            predictions.append(output)
+        if target_column and target_column in frame.columns:
+            y_true = pd.to_numeric(frame[target_column], errors="coerce").to_numpy()
+            valid = np.isfinite(y_true)
+            if valid.any():
+                metrics = {"mae": float(mean_absolute_error(y_true[valid], values[valid])), "rmse": float(np.sqrt(mean_squared_error(y_true[valid], values[valid]))), "r2": float(r2_score(y_true[valid], values[valid]))}
+    distribution = public_bins(values)
+    return {"model": model_id, "predictions": predictions, "metrics": metrics, "explanations": explanations, "local_explanations": [], "distribution": distribution, "comparison": {"score_distribution": {"reference": artifact["metrics"].get("prediction_bins", []), "uploaded": distribution}, "feature_importance": {"reference": artifact.get("reference_explanations", []), "uploaded": explanations}}, "rows_scored": len(frame), "truncated": len(rows) > 5000, "limitations": "Public serving artifact only. Reference curves and importance are from the private model evaluation split; uploaded explanations are exploratory proxies, not causal evidence."}
 
 
 def features(image_bytes: bytes) -> np.ndarray:
@@ -150,6 +276,17 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:  # noqa: N802
         path = urlparse(self.path).path.rstrip("/")
+        parts = path.split("/")
+        if len(parts) == 5 and parts[1:3] == ["api", "models"] and parts[4] == "score":
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                if length <= 0 or length > 8_000_000:
+                    raise ValueError("CSV payload is missing or too large")
+                payload = json.loads(self.rfile.read(length).decode("utf-8"))
+                self.send_json(200, score_public_model(parts[3], payload.get("rows", []), payload.get("target_column")))
+            except Exception as error:
+                self.send_json(400, {"error": str(error)})
+            return
         if path != "/api/models/agriculture-crop-image/image-score":
             self.send_json(404, {"error": "Not found"})
             return

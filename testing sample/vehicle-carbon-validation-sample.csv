@@ -1,0 +1,5 @@
+Make,Model,Year,Fuel_Type,Engine_Cylinders,Engine_Size_L,Drivetrain,Transmission,City_MPG,Highway_MPG,Combined_MPG,EV_Range_miles,Vehicle_Category,CO2_Emissions_g_per_mile
+Tesla,Model 3,2022,Electricity,0,0.0,Rear-Wheel Drive,Single-Speed,138,126,132,272,EV,0
+Toyota,Corolla,2020,Regular Gasoline,4,2.0,Front-Wheel Drive,Automatic (S6),31,40,34,0,ICE (Gas),260
+Ford,F-150,2021,Regular Gasoline,6,3.3,Four-Wheel Drive,Automatic (S10),18,24,20,0,ICE (Gas),442
+Hyundai,Kona Electric,2021,Electricity,0,0.0,Front-Wheel Drive,Single-Speed,132,108,120,258,EV,0

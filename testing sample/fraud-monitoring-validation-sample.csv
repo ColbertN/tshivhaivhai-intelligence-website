@@ -1,0 +1,6 @@
+TransactionAmount,TransactionType,CustomerAge,CustomerOccupation,TransactionDuration,LoginAttempts,AccountBalance,Channel
+42.50,Debit,34,Engineer,68,1,8420.15,ATM
+1250.00,Debit,47,Doctor,94,1,18650.40,Online
+18.75,Credit,23,Student,41,1,920.80,Mobile
+8750.00,Debit,71,Retired,312,5,1040.20,Online
+320.00,Debit,39,Teacher,76,2,5320.00,Branch

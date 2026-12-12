@@ -18,6 +18,8 @@ const imageFileLabel = document.querySelector("#image-file-label");
 const imageFileMeta = document.querySelector("#image-file-meta");
 const imagePreview = document.querySelector("#image-preview");
 const runImageButton = document.querySelector("#run-image-analysis");
+const testingSampleLink = document.querySelector("#testing-sample-link");
+const testingSampleAnchor = document.querySelector("#testing-sample-anchor");
 const workbenchStatus = document.querySelector("#workbench-status");
 const readinessList = document.querySelector("#readiness-list");
 const inputContract = document.querySelector("#input-contract");
@@ -29,6 +31,29 @@ let parsedRows = [];
 let parsedHeaders = [];
 let lastResult = null;
 let selectedImage = null;
+
+const testingSamples = {
+  "credit-risk": "credit-risk-validation-sample.csv",
+  "automotive-value": "automotive-value-validation-sample.csv",
+  "fraud-monitoring": "fraud-monitoring-validation-sample.csv",
+  "vehicle-carbon": "vehicle-carbon-validation-sample.csv",
+  "insurance-risk": "insurance-risk-validation-sample.csv",
+  "investment-profile": "investment-profile-validation-sample.csv",
+  "agriculture-crop-image": "agriculture-crop-image-maize.jpg"
+};
+
+function renderTestingSampleLink() {
+  const filename = selectedModel ? testingSamples[selectedModel.id] : null;
+  if (!testingSampleLink || !testingSampleAnchor) return;
+  if (!filename) {
+    testingSampleLink.hidden = true;
+    testingSampleAnchor.removeAttribute("href");
+    return;
+  }
+  testingSampleAnchor.href = encodeURI(`testing sample/${filename}`);
+  testingSampleAnchor.textContent = `Download ${selectedModel.kind === "image-classification" ? "the maize image sample" : "the CSV validation sample"}`;
+  testingSampleLink.hidden = false;
+}
 
 function setStatus(message, tone = "") { if (workbenchStatus) { workbenchStatus.textContent = message; workbenchStatus.className = `workbench-status ${tone}`.trim(); } }
 
@@ -42,6 +67,7 @@ function renderUploadMode() {
   } else if (runImageButton) {
     runImageButton.disabled = true;
   }
+  renderTestingSampleLink();
 }
 
 function csvParse(text) {
@@ -123,7 +149,7 @@ async function selectModel(id) {
   if (!selectedModel) return;
   modelTitle.textContent = selectedModel.title;
   modelDescription.textContent = selectedModel.description;
-  renderModels(); renderUploadMode(); renderReadiness(); renderModelContext();
+  renderModels(); renderUploadMode(); renderReadiness(); renderModelContext(); renderTestingSampleLink();
   runButton.disabled = !selectedModel || !parsedRows.length || selectedModel.status !== "ready";
   setStatus(selectedModel.status === "ready" ? (selectedModel.kind === "image-classification" ? "Model ready. Upload a crop image to begin." : "Model ready. Upload compatible data to begin.") : "The local service is still preparing this model.");
 }
@@ -258,7 +284,7 @@ async function refreshModelStatuses() {
       const refreshed = models.find((model) => model.id === selectedModel.id);
       if (refreshed) selectedModel = refreshed;
     }
-    renderModels(); renderUploadMode(); renderReadiness(); renderModelContext();
+    renderModels(); renderUploadMode(); renderReadiness(); renderModelContext(); renderTestingSampleLink();
     runButton.disabled = !selectedModel || !parsedRows.length || selectedModel.status !== "ready";
     if (runImageButton) runImageButton.disabled = !selectedImage || selectedModel?.kind !== "image-classification" || selectedModel?.status !== "ready";
     if (selectedModel?.status === "ready" && !parsedRows.length && !selectedImage) setStatus(selectedModel.kind === "image-classification" ? "Model ready. Upload a crop image to begin." : "Model ready. Upload compatible data to begin.");

@@ -1,0 +1,6 @@
+City_Code,Region_Code,Accomodation_Type,Reco_Insurance_Type,Upper_Age,Lower_Age,Is_Spouse,Health Indicator,Holding_Policy_Duration,Holding_Policy_Type,Reco_Policy_Cat,Reco_Policy_Premium,Response
+C3,3213,Rented,Individual,36,36,No,X1,14+,3.0,22,11628.0,0
+C5,1117,Owned,Joint,75,42,Yes,X2,5.0,2.0,22,30510.0,0
+C5,3732,Owned,Individual,32,32,No,X1,1.0,1.0,19,7450.0,1
+C1,541,Owned,Individual,48,40,Yes,X3,9.0,4.0,18,18240.0,1
+C2,2048,Rented,Joint,29,27,No,X2,2.0,1.0,21,9340.0,0

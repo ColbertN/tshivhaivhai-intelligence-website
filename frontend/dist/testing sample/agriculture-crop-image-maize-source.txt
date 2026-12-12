@@ -1,0 +1,11 @@
+Showcase sample: agriculture-crop-image-maize.jpg
+
+Source: Wikimedia Commons open-image collection used in the private agriculture research archive.
+Original file: File:Maisfeld - Zea mays 1.jpg
+Author: Sciencia58
+Source page: https://commons.wikimedia.org/wiki/File:Maisfeld_-_Zea_mays_1.jpg
+Class: maize
+Scene: field
+Licence: CC BY-SA 4.0
+
+This file is included as a demonstration upload sample. Credit and licence information should remain with the image when it is reused outside the website.

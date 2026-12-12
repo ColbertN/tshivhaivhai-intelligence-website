@@ -6,11 +6,13 @@ $ErrorActionPreference = "Stop"
 
 $sourceDirectory = Join-Path $PSScriptRoot "src"
 $publicDirectory = Join-Path $PSScriptRoot "public"
+$testingSampleSource = Join-Path (Split-Path -Parent $PSScriptRoot) "testing sample"
 $distDirectory = Join-Path $PSScriptRoot "dist"
 $distAssetsDirectory = Join-Path $distDirectory "assets"
 $distDataDirectory = Join-Path $distDirectory "data"
+$distTestingSampleDirectory = Join-Path $distDirectory "testing sample"
 
-New-Item -ItemType Directory -Force -Path $distDirectory, $distAssetsDirectory, $distDataDirectory | Out-Null
+New-Item -ItemType Directory -Force -Path $distDirectory, $distAssetsDirectory, $distDataDirectory, $distTestingSampleDirectory | Out-Null
 
 Get-ChildItem -LiteralPath $sourceDirectory -Filter "*.html" -File | ForEach-Object {
   $html = Get-Content -LiteralPath $_.FullName -Raw
@@ -23,6 +25,9 @@ Get-ChildItem -LiteralPath $sourceDirectory -Filter "*.html" -File | ForEach-Obj
 Copy-Item -LiteralPath (Join-Path $sourceDirectory "styles.css") -Destination (Join-Path $distDirectory "styles.css") -Force
 Copy-Item -LiteralPath (Join-Path $sourceDirectory "app.js") -Destination (Join-Path $distDirectory "app.js") -Force
 Copy-Item -LiteralPath (Join-Path $sourceDirectory "data\public-building-footprints.geojson") -Destination (Join-Path $distDataDirectory "public-building-footprints.geojson") -Force
+if (Test-Path -LiteralPath $testingSampleSource) {
+  Get-ChildItem -LiteralPath $testingSampleSource -Force | Copy-Item -Destination $distTestingSampleDirectory -Recurse -Force
+}
 if (Test-Path -LiteralPath (Join-Path $sourceDirectory "modelling.js")) {
   Copy-Item -LiteralPath (Join-Path $sourceDirectory "modelling.js") -Destination (Join-Path $distDirectory "modelling.js") -Force
 }

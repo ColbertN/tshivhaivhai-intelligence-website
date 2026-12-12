@@ -1,0 +1,6 @@
+credit.policy,purpose,int.rate,installment,log.annual.inc,dti,fico,days.with.cr.line,revol.bal,revol.util,inq.last.6mths,delinq.2yrs,pub.rec,not.fully.paid
+1,debt_consolidation,0.1189,829.10,11.3504,19.48,737,5639.96,28854,52.1,0,0,0,0
+1,credit_card,0.1071,228.22,11.0821,14.29,707,2760.00,33623,76.7,0,0,0,0
+1,home_improvement,0.1496,173.41,10.8198,11.63,682,4710.00,3511,25.6,1,0,0,1
+0,small_business,0.1850,329.75,10.5966,27.40,655,4020.00,42117,88.2,3,1,1,1
+1,major_purchase,0.0950,190.64,11.6952,8.70,765,7200.00,9040,31.4,0,0,0,0

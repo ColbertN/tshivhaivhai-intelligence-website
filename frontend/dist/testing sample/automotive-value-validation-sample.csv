@@ -1,0 +1,5 @@
+make,model,year,mileage,engine_hp,transmission,fuel_type,drivetrain,body_type,exterior_color,interior_color,owner_count,accident_history,seller_type,condition,trim,vehicle_age,mileage_per_year,brand_popularity,price
+Toyota,Corolla,2019,74200,139,Automatic,Gasoline,FWD,Sedan,White,Black,2,None,Dealer,Good,LE,6,12366.67,0.0721,15400
+Ford,Ranger,2021,41800,270,Automatic,Diesel,4WD,Pickup,Silver,Black,1,None,Dealer,Excellent,XLT,4,10450.00,0.0618,28600
+BMW,3 Series,2018,89500,255,Automatic,Gasoline,RWD,Sedan,Blue,Beige,3,Minor,Private,Good,320i,7,12785.71,0.0584,19800
+Nissan,Leaf,2020,33200,147,Automatic,Electric,FWD,Hatchback,Red,Black,1,None,Dealer,Excellent,S,5,6640.00,0.0463,22100

@@ -33,6 +33,18 @@ LANGUAGES = {
 
 MAX_QUESTION_CHARS = 700
 MAX_CONTEXT_CHARS = 10000
+DEFAULT_LLM_BASE_URL = "https://router.huggingface.co/v1"
+DEFAULT_LLM_MODEL = "Qwen/Qwen3-4B-Instruct-2507:fastest"
+DEFAULT_CHAT_MODEL = "Qwen/Qwen3-Coder-30B-A3B-Instruct:fastest"
+
+
+def llm_endpoint() -> str:
+    base_url = os.getenv("LLM_BASE_URL", DEFAULT_LLM_BASE_URL).rstrip("/")
+    return base_url if base_url.endswith("/chat/completions") else f"{base_url}/chat/completions"
+
+
+def llm_api_key() -> str:
+    return os.getenv("LLM_API_KEY") or os.getenv("HF_TOKEN", "")
 
 
 def json_bytes(payload: Any) -> bytes:
@@ -112,9 +124,8 @@ def fallback_answer(question: str, context: dict[str, Any], language: str) -> st
 
 
 def call_model(question: str, language: str, context: dict[str, Any]) -> str:
-    base_url = os.getenv("LLM_BASE_URL", "http://127.0.0.1:11434/v1").rstrip("/")
-    endpoint = base_url if base_url.endswith("/chat/completions") else f"{base_url}/chat/completions"
-    model = os.getenv("LLM_MODEL", "qwen3:8b")
+    endpoint = llm_endpoint()
+    model = os.getenv("LLM_MODEL", DEFAULT_LLM_MODEL)
     language_name = LANGUAGES.get(language, "English")
     system_prompt = (
         "You are the Tshivhaivhai Intelligence evidence explainer. "
@@ -140,7 +151,7 @@ def call_model(question: str, language: str, context: dict[str, Any]) -> str:
         ],
     }
     headers = {"Content-Type": "application/json"}
-    api_key = os.getenv("LLM_API_KEY", "")
+    api_key = llm_api_key()
     if api_key:
         headers["Authorization"] = f"Bearer {api_key}"
     request = urllib.request.Request(endpoint, data=json_bytes(payload), headers=headers, method="POST")
@@ -150,6 +161,61 @@ def call_model(question: str, language: str, context: dict[str, Any]) -> str:
     if not content:
         raise ValueError("The model returned no explanation.")
     return str(content).strip()
+
+
+def call_chat_model(question: str, language: str) -> str:
+    """Call the same local model in open learning-agent mode."""
+    endpoint = llm_endpoint()
+    model = os.getenv("LLM_CHAT_MODEL", DEFAULT_CHAT_MODEL)
+    language_name = LANGUAGES.get(language, "English")
+    system_prompt = (
+        "You are Tshivhaivhai Intelligence's public data science and AI learning agent. "
+        "Teach beginners patiently using short examples and plain language. Cover Python, pandas, machine learning, "
+        "PySpark, SQL, AI, model evaluation, SHAP, feature stores and responsible AI. "
+        "Answer the user's actual question directly, do not repeat a generic introduction, and ask one clarifying "
+        "question only when necessary. Do not claim to run code or inspect files unless the user supplied the result. "
+        f"Respond primarily in {language_name}. Keep technical terms in English and explain them in the selected language "
+        "where possible. If a translation is uncertain, use the English term and explain it."
+    )
+    payload = {
+        "model": model,
+        "temperature": 0.35,
+        "max_tokens": 700,
+        "messages": [
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": question},
+        ],
+    }
+    headers = {"Content-Type": "application/json"}
+    api_key = llm_api_key()
+    if api_key:
+        headers["Authorization"] = f"Bearer {api_key}"
+    request = urllib.request.Request(endpoint, data=json_bytes(payload), headers=headers, method="POST")
+    with urllib.request.urlopen(request, timeout=75) as response:
+        body = json.loads(response.read().decode("utf-8"))
+    content = body.get("choices", [{}])[0].get("message", {}).get("content")
+    if not content:
+        raise ValueError("The model returned no learning answer.")
+    return str(content).strip()
+
+
+def chat_fallback(question: str, language: str) -> str:
+    """A useful offline teacher while the open-weight model is being installed."""
+    question_lower = question.lower()
+    if any(term in question_lower for term in ("pandas", "dataframe", "data frame")):
+        answer = "Pandas is a Python library for working with tabular data. A DataFrame is its main table structure. Start with `pd.read_csv(...)`, inspect it with `.head()` and `.info()`, then use `.groupby(...)` to summarise it."
+    elif any(term in question_lower for term in ("pyspark", "spark", "distributed")):
+        answer = "PySpark lets Python work with Apache Spark for large datasets. A Spark DataFrame is evaluated lazily: transformations such as `filter` and `groupBy` build a plan, while actions such as `count` or `write` execute it."
+    elif any(term in question_lower for term in ("machine learning", "model", "classification", "regression", "feature", "train", "test data", "testing data", "training data", "overfit", "underfit")):
+        answer = "Machine learning learns a relationship between features and a target. Keep training and testing data separate, fit preprocessing only on training data, then evaluate on held-out data so the score reflects performance on unseen examples."
+    elif any(term in question_lower for term in ("python", "function", "loop", "variable", "code")):
+        answer = "Python basics build from variables, lists, dictionaries, conditions, loops and functions. A good learning loop is: write a small example, run it, inspect the error, then turn the working logic into a function and test it with two or three cases."
+    elif any(term in question_lower for term in ("shap", "feature importance", "interpretability", "interpret the model")):
+        answer = "SHAP describes how features contributed to a particular prediction or to the model overall. It is evidence about the model's behaviour, not proof that a feature caused the real-world outcome."
+    else:
+        answer = "This learning agent is ready to teach data science, Python, pandas, machine learning and PySpark. Choose a lesson below or ask a specific question such as: 'What is a DataFrame?'"
+    language_name = LANGUAGES.get(language, "English")
+    return f"Offline learning preview · selected language: {language_name}\n\n{answer}\n\nThe open-weight model is not running, so this preview is in English. Start Qwen through Ollama or vLLM for a full multilingual explanation."
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -171,11 +237,38 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self) -> None:  # noqa: N802
         if self.path.rstrip("/") == "/api/health":
-            self._send(200, {"status": "ok", "service": "assistant-gateway", "model": os.getenv("LLM_MODEL", "qwen3:8b")})
+            self._send(200, {
+                "status": "ok",
+                "service": "assistant-gateway",
+                "provider": "huggingface-router" if "huggingface.co" in os.getenv("LLM_BASE_URL", DEFAULT_LLM_BASE_URL) else "openai-compatible",
+                "model": os.getenv("LLM_MODEL", DEFAULT_LLM_MODEL),
+                "chat_model": os.getenv("LLM_CHAT_MODEL", DEFAULT_CHAT_MODEL),
+                "configured": bool(llm_api_key()),
+            })
             return
         self._send(404, {"error": "Not found"})
 
     def do_POST(self) -> None:  # noqa: N802
+        if self.path.rstrip("/") == "/api/assistant/chat":
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                if length > 12000:
+                    raise ValueError("Question is too large.")
+                payload = json.loads(self.rfile.read(length).decode("utf-8"))
+                question = str(payload.get("question", "")).strip()[:MAX_QUESTION_CHARS]
+                language = str(payload.get("language", "en"))
+                if not question:
+                    raise ValueError("Ask the learning agent a question.")
+                if language not in LANGUAGES:
+                    language = "en"
+                try:
+                    answer = call_chat_model(question, language)
+                    self._send(200, {"status": "ok", "mode": "open-weight-model", "answer": answer, "language": language})
+                except (urllib.error.URLError, TimeoutError, ValueError, json.JSONDecodeError) as error:
+                    self._send(200, {"status": "fallback", "mode": "offline-learning-preview", "answer": chat_fallback(question, language), "detail": str(error)[:180]})
+            except (ValueError, json.JSONDecodeError) as error:
+                self._send(400, {"status": "error", "error": str(error)})
+            return
         if self.path.rstrip("/") != "/api/assistant/explain":
             self._send(404, {"error": "Not found"})
             return

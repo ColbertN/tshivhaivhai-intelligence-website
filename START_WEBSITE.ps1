@@ -69,6 +69,10 @@ if (-not (Test-Path -LiteralPath $assistantApiScript)) {
   throw "Local assistant gateway was not found at $assistantApiScript"
 }
 
+if ([string]::IsNullOrWhiteSpace($env:HF_TOKEN) -and [string]::IsNullOrWhiteSpace($env:LLM_API_KEY)) {
+  Write-Host "HF_TOKEN is not configured. The assistant will use the offline evidence preview until a Hugging Face token is added."
+}
+
 $modelingListener = Get-NetTCPConnection -LocalPort $modelingApiPort -State Listen -ErrorAction SilentlyContinue
 if ($modelingListener) {
   $modelingProcessIds = @($modelingListener | Select-Object -ExpandProperty OwningProcess -Unique)

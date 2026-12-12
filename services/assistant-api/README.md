@@ -1,30 +1,28 @@
 # Tshivhaivhai assistant gateway
 
-This is a private-first, OpenAI-compatible gateway for the website's **Ask the result** panels. It sends only a small result summary to a local open-weight model. Raw CSV files, images and model recipes are not forwarded.
+This is a private-first, OpenAI-compatible gateway for the website's **Ask the result** panels and the public **AI learning agent**. It sends only a small result summary to an open-weight model through the server-side Hugging Face router. Raw CSV files, images and model recipes are not forwarded.
+
+Hugging Face is the default provider. Any provider that exposes an OpenAI-compatible chat endpoint can be selected server-side with `LLM_BASE_URL`, `LLM_MODEL` and `LLM_API_KEY`. The browser never chooses the provider and never receives the key.
 
 ## Local setup
 
-Install Ollama, start it, and pull an open-weight model:
+Create a Hugging Face token with Inference Providers permission and keep it in the server environment. Hugging Face's router is the default provider; the browser never receives this token.
 
 ```powershell
-ollama serve
-ollama pull qwen3:8b
+$env:HF_TOKEN = "hf_your_server_token"
+$env:LLM_BASE_URL = "https://router.huggingface.co/v1"
+$env:LLM_MODEL = "Qwen/Qwen3-4B-Instruct-2507:fastest"
+$env:LLM_CHAT_MODEL = "Qwen/Qwen3-Coder-30B-A3B-Instruct:fastest"
 ```
 
-In another terminal:
+The website will use `http://127.0.0.1:4300` automatically when opened through the local preview. Start the gateway with:
 
 ```powershell
 python app.py --port 4300
 ```
 
-The website will use `http://127.0.0.1:4300` automatically when opened through the local preview. For vLLM or another OpenAI-compatible server, set:
-
-```powershell
-$env:LLM_BASE_URL = "http://127.0.0.1:8000/v1"
-$env:LLM_MODEL = "Qwen/Qwen3-4B-Instruct"
-python app.py --port 4300
-```
+For a self-hosted vLLM, TGI or Ollama server later, override `LLM_BASE_URL`, `LLM_MODEL` and `LLM_CHAT_MODEL`; the gateway remains unchanged.
 
 The browser never receives the model API key. Keep provider credentials in the gateway environment only.
 
-If no model is running, the website uses a narrow offline evidence explainer. It now routes common questions differently (features, holdout testing, solar/battery assumptions and limitations), but it is not a multilingual LLM. The selected language is passed to the live model; it cannot translate an answer by itself.
+If no Hugging Face token or model response is available, the website uses a narrow offline evidence explainer. It routes common questions differently (features, holdout testing, solar/battery assumptions and limitations), but it is not a multilingual LLM. The selected language is passed to the live model; it cannot translate an answer by itself.

@@ -48,7 +48,10 @@
         if (response) { response.hidden = false; response.innerHTML = `<p>${renderMarkdown(result.answer || "No explanation was returned.")}</p>`; }
         setStatus(result.status === "fallback" ? "Offline evidence preview · start Qwen through Ollama or vLLM for live multilingual answers." : "Evidence explanation returned.", result.status === "fallback" ? "notice" : "success");
       } catch (error) {
-        setStatus(error.message || "The assistant could not respond.", "error");
+        const message = error instanceof TypeError && error.message === "Failed to fetch"
+          ? "Assistant gateway unavailable. Start the site with START_WEBSITE.ps1 so port 4300 is running."
+          : error.message || "The assistant could not respond.";
+        setStatus(message, "error");
       } finally {
         requestBusy = false;
         if (submit) { submit.disabled = false; submit.textContent = "Ask the result"; }
@@ -67,4 +70,16 @@
 
   document.querySelectorAll("[data-result-assistant]").forEach(mount);
   window.TIResultAssistant = { setContext, mount };
+  if (assistantBase) {
+    fetch(`${assistantBase}/api/health`).then(async (healthResponse) => {
+      const health = await healthResponse.json();
+      if (!health.configured) document.querySelectorAll("[data-assistant-status]").forEach((node) => {
+        node.textContent = "Hugging Face token not configured. Set HF_TOKEN in the gateway environment for live answers; offline evidence preview is available meanwhile.";
+        node.className = "assistant-status notice";
+      });
+    }).catch(() => document.querySelectorAll("[data-assistant-status]").forEach((node) => {
+      node.textContent = "Assistant gateway unavailable. Start the local website launcher so port 4300 is running.";
+      node.className = "assistant-status error";
+    }));
+  }
 })();

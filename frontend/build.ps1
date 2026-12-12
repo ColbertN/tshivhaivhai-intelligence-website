@@ -25,6 +25,9 @@ Get-ChildItem -LiteralPath $sourceDirectory -Filter "*.html" -File | ForEach-Obj
 Copy-Item -LiteralPath (Join-Path $sourceDirectory "styles.css") -Destination (Join-Path $distDirectory "styles.css") -Force
 Copy-Item -LiteralPath (Join-Path $sourceDirectory "app.js") -Destination (Join-Path $distDirectory "app.js") -Force
 Copy-Item -LiteralPath (Join-Path $sourceDirectory "assistant.js") -Destination (Join-Path $distDirectory "assistant.js") -Force
+if (Test-Path -LiteralPath (Join-Path $sourceDirectory "agent.js")) {
+  Copy-Item -LiteralPath (Join-Path $sourceDirectory "agent.js") -Destination (Join-Path $distDirectory "agent.js") -Force
+}
 Copy-Item -LiteralPath (Join-Path $sourceDirectory "data\public-building-footprints.geojson") -Destination (Join-Path $distDataDirectory "public-building-footprints.geojson") -Force
 if (Test-Path -LiteralPath $testingSampleSource) {
   Get-ChildItem -LiteralPath $testingSampleSource -Force | Copy-Item -Destination $distTestingSampleDirectory -Recurse -Force

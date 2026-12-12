@@ -12,6 +12,9 @@ notebooks remain outside the public website repository. The mixed crop/fruit
 holdout is intentionally reported in the API metadata and is research evidence,
 not a verified identification claim.
 
+The runtime versions are pinned to match the packaged scikit-learn artifact;
+changing scikit-learn requires retraining and repackaging the model.
+
 ## Endpoints
 
 - `GET /api/health`

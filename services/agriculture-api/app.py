@@ -24,8 +24,15 @@ from PIL import Image
 SERVICE_ROOT = Path(__file__).resolve().parent
 MODEL_PATH = SERVICE_ROOT / "agriculture_crop_baseline.joblib"
 MAX_IMAGE_BYTES = 12_000_000
-MODEL = joblib.load(MODEL_PATH) if MODEL_PATH.exists() else None
-MODEL_CLASSES = MODEL.classes_.tolist() if MODEL is not None else []
+LOADED_MODEL = joblib.load(MODEL_PATH) if MODEL_PATH.exists() else None
+if isinstance(LOADED_MODEL, dict) and "model" in LOADED_MODEL:
+    MODEL = LOADED_MODEL["model"]
+    MODEL_METADATA = LOADED_MODEL
+else:
+    MODEL = LOADED_MODEL
+    MODEL_METADATA = {}
+MODEL_CLASSES = MODEL_METADATA.get("classes") or (MODEL.classes_.tolist() if MODEL is not None else [])
+MODEL_METRICS = MODEL_METADATA.get("metrics") or {}
 
 PUBLIC_MODEL_CATALOG = [
     {"id": "credit-risk", "title": "Credit risk explorer", "description": "A calibrated default-risk research model for risk ranking, reason codes and population-fit exploration.", "kind": "classification", "status": "planned", "industry": "Financial services / lending", "data_source": "Archived loan-performance research data; no customer data is uploaded to this public preview.", "data_needed": "One row per application or account with financial and credit-behaviour fields. The default target is optional for prediction-only scoring and required for evaluation.", "limitations": "Research evidence only; not an affordability, approval or regulatory decision system."},
@@ -49,21 +56,45 @@ def json_default(value: Any) -> Any:
 
 def features(image_bytes: bytes) -> np.ndarray:
     with Image.open(io.BytesIO(image_bytes)) as image:
-        pixels = np.asarray(image.convert("RGB").resize((24, 24)), dtype=np.float32) / 255.0
-    resized = pixels.reshape(-1)
+        rgb = np.asarray(image.convert("RGB").resize((64, 64)), dtype=np.float32) / 255.0
+    gray = np.dot(rgb[..., :3], np.asarray([0.299, 0.587, 0.114], dtype=np.float32))
+    gx = np.zeros_like(gray)
+    gy = np.zeros_like(gray)
+    gx[:, 1:-1] = (gray[:, 2:] - gray[:, :-2]) * 0.5
+    gy[1:-1, :] = (gray[2:, :] - gray[:-2, :]) * 0.5
+    magnitude = np.sqrt(gx * gx + gy * gy)
+    orientation = np.mod(np.arctan2(gy, gx), np.pi)
+    bins = 9
+    cell = 8
+    cells = np.zeros((8, 8, bins), dtype=np.float32)
+    for row in range(8):
+        for column in range(8):
+            cell_angles = orientation[row * cell:(row + 1) * cell, column * cell:(column + 1) * cell]
+            cell_magnitudes = magnitude[row * cell:(row + 1) * cell, column * cell:(column + 1) * cell]
+            indices = np.minimum((cell_angles / np.pi * bins).astype(int), bins - 1)
+            for bucket in range(bins):
+                cells[row, column, bucket] = float(cell_magnitudes[indices == bucket].sum())
+    hog_blocks = []
+    for row in range(7):
+        for column in range(7):
+            block = cells[row:row + 2, column:column + 2].reshape(-1)
+            hog_blocks.append(block / np.sqrt(float(np.dot(block, block)) + 1e-6))
+    hog = np.concatenate(hog_blocks).astype(np.float32)
     histograms = np.concatenate([
-        np.histogram(pixels[:, :, channel], bins=16, range=(0.0, 1.0), density=True)[0]
+        np.histogram(rgb[:, :, channel], bins=16, range=(0.0, 1.0), density=True)[0]
         for channel in range(3)
     ]).astype(np.float32)
-    summary = np.concatenate([pixels.mean(axis=(0, 1)), pixels.std(axis=(0, 1))]).astype(np.float32)
-    return np.concatenate([resized, histograms, summary]).reshape(1, -1)
+    spatial = rgb.reshape(8, 8, 8, 8, 3).mean(axis=(1, 3)).reshape(-1).astype(np.float32)
+    summary = np.concatenate([rgb.mean(axis=(0, 1)), rgb.std(axis=(0, 1))]).astype(np.float32)
+    return np.concatenate([hog, histograms, spatial, summary]).reshape(1, -1)
 
 
 def predict(image_bytes: bytes, filename: str) -> dict[str, Any]:
     if MODEL is None:
         raise RuntimeError("Agriculture model artifact is unavailable")
-    probabilities = MODEL.predict_proba(features(image_bytes))[0]
-    prediction = str(MODEL.predict(features(image_bytes))[0])
+    image_features = features(image_bytes)
+    probabilities = MODEL.predict_proba(image_features)[0]
+    prediction = str(MODEL.predict(image_features)[0])
     class_probabilities = {str(label): float(probabilities[index]) for index, label in enumerate(MODEL.classes_)}
     return {
         "model": "agriculture-crop-image",
@@ -75,12 +106,10 @@ def predict(image_bytes: bytes, filename: str) -> dict[str, Any]:
             "class_probabilities": class_probabilities,
         }],
         "metrics": {
-            "accuracy": 0.925,
-            "f1_macro": 0.9244136704052315,
-            "f1_weighted": 0.9244136704052315,
+            **MODEL_METRICS,
             "class_count": len(MODEL_CLASSES),
             "multiclass": True,
-            "explanation_method": "Colour/texture representation; pixel-level saliency is not included in the public baseline.",
+            "explanation_method": "Colour/texture representation; image saliency is not included in this lightweight public model.",
         },
         "distribution": [
             {"label": label, "count": round(probability * 100)}
@@ -88,7 +117,7 @@ def predict(image_bytes: bytes, filename: str) -> dict[str, Any]:
         ],
         "explanations": [],
         "local_explanations": [],
-        "limitations": "Exploratory research baseline trained on 999 labelled images; not a disease, yield or agronomy diagnostic.",
+        "limitations": "Exploratory research model trained on an audited open-image collection; not a disease, yield or agronomy diagnostic. Low-confidence results require review.",
         "rows_scored": 1,
     }
 
@@ -114,7 +143,7 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json(200, {"status": "ok", "service": "agriculture-image-api", "model_status": "ready" if MODEL is not None else "error", "classes": MODEL_CLASSES})
             return
         if path == "/api/models":
-            agriculture = {"id": "agriculture-crop-image", "title": "Agriculture Crop Image Explorer", "description": "Classifies a crop image into one of five research classes using a lightweight colour and texture baseline.", "kind": "image-classification", "status": "ready" if MODEL is not None else "error", "industry": "Agriculture / crop intelligence", "classes": MODEL_CLASSES, "data_source": "999 labelled crop images across jute, maize, rice, sugarcane and wheat.", "data_needed": "One JPEG, JPG or PNG crop image.", "limitations": "Exploratory baseline; not a disease, yield or agronomy diagnostic."}
+            agriculture = {"id": "agriculture-crop-image", "title": "Agriculture Crop Image Explorer", "description": "Classifies a crop or fruit image into a focused research catalogue using a HOG and balanced ExtraTrees ensemble.", "kind": "image-classification", "status": "ready" if MODEL is not None else "error", "industry": "Agriculture / crop intelligence", "classes": MODEL_CLASSES, "training_rows": MODEL_METADATA.get("training_rows"), "metrics": {**MODEL_METRICS, "class_count": len(MODEL_CLASSES), "multiclass": True}, "data_source": "Audited open-image collection with source and licence metadata; a focused nine-class catalogue was selected after validation review.", "data_needed": "One clear JPEG, JPG, PNG or WEBP crop/fruit image. Field and harvested examples are supported, but the current model is exploratory.", "limitations": "Exploratory image classification; not a disease, yield, species-certification or agronomy diagnostic. Review low-confidence results."}
             self.send_json(200, {"models": [agriculture, *PUBLIC_MODEL_CATALOG]})
             return
         self.send_json(404, {"error": "Not found"})

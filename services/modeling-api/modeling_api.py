@@ -31,6 +31,7 @@ from sklearn.metrics import (
     average_precision_score,
     brier_score_loss,
     f1_score,
+    log_loss,
     mean_absolute_error,
     mean_squared_error,
     precision_recall_curve,
@@ -42,7 +43,7 @@ from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder
 from xgboost import XGBClassifier, XGBRegressor
 from sklearn.calibration import CalibratedClassifierCV, calibration_curve
-from sklearn.ensemble import IsolationForest
+from sklearn.ensemble import ExtraTreesClassifier, IsolationForest
 from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import Pipeline as SklearnPipeline
 from sklearn.preprocessing import StandardScaler
@@ -244,21 +245,43 @@ class ImageModelState:
         self.classes: list[str] = []
         self.metrics: dict[str, Any] = {}
         self.training_rows = 0
-        self.data_root = MODELLING_ROOT / "models" / "agriculture-crop-image" / "data" / "raw"
-        self.labels_path = self.data_root / "Crop_details.csv"
+        self.data_root = MODELLING_ROOT / "models" / "agriculture-crop-image" / "data" / "external" / "wikimedia_crops"
+        self.manifest_path = MODELLING_ROOT / "models" / "agriculture-crop-image" / "data" / "processed" / "manifest.csv"
 
     @staticmethod
     def _features(image_bytes: bytes) -> np.ndarray:
         with Image.open(io.BytesIO(image_bytes)) as image:
-            image = image.convert("RGB").resize((24, 24))
-            pixels = np.asarray(image, dtype=np.float32) / 255.0
-        resized = pixels.reshape(-1)
+            rgb = np.asarray(image.convert("RGB").resize((64, 64)), dtype=np.float32) / 255.0
+        gray = np.dot(rgb[..., :3], np.asarray([0.299, 0.587, 0.114], dtype=np.float32))
+        gx = np.zeros_like(gray)
+        gy = np.zeros_like(gray)
+        gx[:, 1:-1] = (gray[:, 2:] - gray[:, :-2]) * 0.5
+        gy[1:-1, :] = (gray[2:, :] - gray[:-2, :]) * 0.5
+        magnitude = np.sqrt(gx * gx + gy * gy)
+        orientation = np.mod(np.arctan2(gy, gx), np.pi)
+        bins = 9
+        cell = 8
+        cells = np.zeros((8, 8, bins), dtype=np.float32)
+        for row in range(8):
+            for column in range(8):
+                cell_angles = orientation[row * cell:(row + 1) * cell, column * cell:(column + 1) * cell]
+                cell_magnitudes = magnitude[row * cell:(row + 1) * cell, column * cell:(column + 1) * cell]
+                indices = np.minimum((cell_angles / np.pi * bins).astype(int), bins - 1)
+                for bucket in range(bins):
+                    cells[row, column, bucket] = float(cell_magnitudes[indices == bucket].sum())
+        hog_blocks = []
+        for row in range(7):
+            for column in range(7):
+                block = cells[row:row + 2, column:column + 2].reshape(-1)
+                hog_blocks.append(block / np.sqrt(float(np.dot(block, block)) + 1e-6))
+        hog = np.concatenate(hog_blocks).astype(np.float32)
         histograms = np.concatenate([
-            np.histogram(pixels[:, :, channel], bins=16, range=(0.0, 1.0), density=True)[0]
+            np.histogram(rgb[:, :, channel], bins=16, range=(0.0, 1.0), density=True)[0]
             for channel in range(3)
         ]).astype(np.float32)
-        summary = np.concatenate([pixels.mean(axis=(0, 1)), pixels.std(axis=(0, 1))]).astype(np.float32)
-        return np.concatenate([resized, histograms, summary]).reshape(1, -1)
+        spatial = rgb.reshape(8, 8, 8, 8, 3).mean(axis=(1, 3)).reshape(-1).astype(np.float32)
+        summary = np.concatenate([rgb.mean(axis=(0, 1)), rgb.std(axis=(0, 1))]).astype(np.float32)
+        return np.concatenate([hog, histograms, spatial, summary]).reshape(1, -1)
 
     def summary(self) -> dict[str, Any]:
         return {
@@ -266,34 +289,39 @@ class ImageModelState:
             "title": self.title,
             "kind": self.kind,
             "target_column": "crop",
-            "description": "Upload a crop image and receive an exploratory crop-class prediction from a local image baseline.",
+            "description": "Upload a crop or fruit image and receive an exploratory class prediction from the reviewed local image model.",
             "industry": "Agriculture / climate resilience",
             "stage": "local demonstration",
-            "data_source": "999 labelled crop images across jute, maize, rice, sugarcane and wheat.",
-            "data_needed": "One JPEG, JPG or PNG crop image. Clear field or crop images are recommended; this is not a disease or yield diagnostic.",
-            "limitations": "Small research dataset and lightweight image baseline; validate locally before any farm, agronomy or operational decision.",
+            "data_source": "Audited open-image collection with source and licence metadata; the active local model uses a focused nine-class catalogue after validation review.",
+            "data_needed": "One JPEG, JPG or PNG crop/fruit image. Clear field or harvested images are recommended; this is not a disease or yield diagnostic.",
+            "limitations": "Research image classification only; validate locally before any farm, agronomy or operational decision.",
             "classes": self.classes,
             "status": self.status,
             "error": self.error,
             "required_columns": [],
             "training_rows": self.training_rows,
             "metrics": self.metrics,
-            "tuning": {"method": "Logistic regression on resized colour/texture features", "trials": 0},
+            "tuning": {"method": "Balanced ExtraTrees ensemble on HOG and colour features", "trials": 1},
         }
 
     def train(self) -> None:
         self.status = "training"
         try:
-            labels = pd.read_csv(self.labels_path)
+            if not self.manifest_path.exists():
+                raise FileNotFoundError(f"Processed agriculture manifest not found: {self.manifest_path}")
+            labels = pd.read_csv(self.manifest_path)
+            labels = labels[labels["eligible_for_training"].astype(bool) & labels["split"].isin(["train", "test"])].copy()
             features: list[np.ndarray] = []
             targets: list[str] = []
+            splits: list[str] = []
             for row in labels.itertuples(index=False):
-                image_path = self.data_root / str(row.path)
+                image_path = MODELLING_ROOT / "models" / "agriculture-crop-image" / str(row.image_path)
                 if not image_path.exists():
                     continue
                 try:
                     features.append(self._features(image_path.read_bytes())[0])
-                    targets.append(str(row.crop))
+                    targets.append(str(row.label))
+                    splits.append(str(row.split))
                 except Exception:
                     continue
             if len(set(targets)) < 2:
@@ -302,20 +330,29 @@ class ImageModelState:
             y = np.asarray(targets)
             self.classes = sorted(np.unique(y).tolist())
             self.training_rows = len(y)
-            X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42, stratify=y)
+            split_array = np.asarray(splits)
+            train_mask = split_array == "train"
+            test_mask = split_array == "test"
+            X_train, X_test = X[train_mask], X[test_mask]
+            y_train, y_test = y[train_mask], y[test_mask]
             self.model = SklearnPipeline([
                 ("scale", StandardScaler()),
-                ("classifier", LogisticRegression(max_iter=350, C=1.5, random_state=42)),
+                ("classifier", ExtraTreesClassifier(n_estimators=350, class_weight="balanced", n_jobs=-1, random_state=42)),
             ])
             self.model.fit(X_train, y_train)
             predictions = self.model.predict(X_test)
+            probabilities = self.model.predict_proba(X_test)
             self.metrics = {
                 "accuracy": float(accuracy_score(y_test, predictions)),
                 "f1_macro": float(f1_score(y_test, predictions, average="macro", zero_division=0)),
+                "f1_weighted": float(f1_score(y_test, predictions, average="weighted", zero_division=0)),
+                "log_loss": float(log_loss(y_test, probabilities, labels=self.model.classes_)),
                 "class_count": len(self.classes),
+                "train_rows": int(len(y_train)),
+                "test_rows": int(len(y_test)),
                 "multiclass": True,
                 "calibration": [],
-                "explanation_method": "Colour/texture representation; pixel-level saliency is not yet available.",
+                "explanation_method": "HOG and colour representation; pixel-level saliency is not yet available.",
             }
             self.status = "ready"
         except Exception as error:

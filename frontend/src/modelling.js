@@ -78,7 +78,7 @@ function modelCard(model) {
   const accent = model.kind === "classification" ? "gold" : model.kind === "anomaly" ? "blue" : "teal";
   const status = model.status === "ready" ? "Ready to explore" : model.status === "training" ? "Preparing model…" : model.status;
   const kindLabel = model.kind === "classification" ? "CLASSIFICATION" : model.kind === "anomaly" ? "ANOMALY SCREENING" : model.kind === "image-classification" ? "IMAGE CLASSIFICATION" : "REGRESSION";
-  const method = model.kind === "anomaly" ? "Isolation Forest" : model.kind === "image-classification" ? "Colour / texture baseline" : "Optuna";
+  const method = model.kind === "anomaly" ? "Isolation Forest" : model.kind === "image-classification" ? "HOG / ExtraTrees ensemble" : "Optuna";
   const evidence = model.kind === "classification" ? "Calibration" : model.kind === "anomaly" ? "Review queue" : model.kind === "image-classification" ? "Image evidence" : "Prediction ranges";
   return `<article class="model-catalog-card ${selectedModel?.id === model.id ? "is-selected" : ""}" data-model-id="${model.id}"><div class="model-card-top"><span class="model-icon ${accent}">${icon}</span><span class="model-status ${model.status}"><i></i>${status}</span></div><span class="panel-kicker">${kindLabel}</span><span class="model-industry">${model.industry || "Research capability"}</span><h3>${model.title}</h3><p>${model.description}</p><div class="model-tags"><span>${method}</span><span>SHAP</span><span>${evidence}</span></div><button class="button ${selectedModel?.id === model.id ? "button-gold" : "button-outline"}" data-select-model="${model.id}" type="button">${selectedModel?.id === model.id ? "Selected" : model.status === "planned" ? "View roadmap" : "Explore model"}</button></article>`;
 }
@@ -94,7 +94,7 @@ function renderReadiness() {
   if (!readinessList || !selectedModel) return;
   if (selectedModel.kind === "image-classification") {
     readinessList.innerHTML = `<div><span>Model status</span><strong class="ready-value">${selectedModel.status === "ready" ? "Ready" : selectedModel.status}</strong></div><div><span>Images loaded</span><strong>${selectedImage ? "1" : "â€”"}</strong></div><div><span>Classes</span><strong>${selectedModel.classes?.length || 5}</strong></div><div><span>Input type</span><strong>JPEG / PNG / WEBP</strong></div>`;
-    if (inputContract) inputContract.innerHTML = `<span class="contract-label">IMAGE INPUT CONTRACT</span><p>Upload one clear crop image. The current research baseline covers ${selectedModel.classes?.join(", ") || "jute, maize, rice, sugarcane and wheat"}.</p>`;
+    if (inputContract) inputContract.innerHTML = `<span class="contract-label">IMAGE INPUT CONTRACT</span><p>Upload one clear JPEG, JPG or PNG image. The audited research catalogue covers ${selectedModel.classes?.join(", ") || "the published agriculture classes"}. Results are exploratory and should be reviewed before use.</p>`;
     return;
   }
   if (selectedModel.status === "planned") {
@@ -154,7 +154,7 @@ function renderCalibration(metrics, kind) {
   } else if (kind === "image-classification") {
     title.textContent = "Image model validation";
     target.innerHTML = `<div class="interval-visual"><span>${metrics?.class_count || "Several"}</span><div><i></i></div><span>crop classes evaluated</span></div>`;
-    note.textContent = "Image explanations currently report the colour/texture baseline; pixel-level saliency will be added after a farm-representative validation set is available.";
+    note.textContent = "Image explanations currently report the focused HOG / ensemble baseline; pixel-level saliency will be added after a farm-representative validation set is available.";
   } else {
     title.textContent = "Validation and uncertainty";
     target.innerHTML = `<div class="interval-visual"><span>90%</span><div><i></i></div><span>prediction interval</span></div>`;

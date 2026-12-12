@@ -11,6 +11,8 @@ $apiScript = Join-Path $solarProjectRoot "backend\src\server.py"
 $apiPort = 4100
 $modelingApiScript = Join-Path $websiteRoot "services\modeling-api\modeling_api.py"
 $modelingApiPort = 4200
+$assistantApiScript = Join-Path $websiteRoot "services\assistant-api\app.py"
+$assistantApiPort = 4300
 $python = (Get-Command python -ErrorAction Stop).Source
 
 if (-not (Test-Path -LiteralPath $apiScript)) {
@@ -63,6 +65,10 @@ if (-not (Test-Path -LiteralPath $modelingApiScript)) {
   throw "Local modelling API script was not found at $modelingApiScript"
 }
 
+if (-not (Test-Path -LiteralPath $assistantApiScript)) {
+  throw "Local assistant gateway was not found at $assistantApiScript"
+}
+
 $modelingListener = Get-NetTCPConnection -LocalPort $modelingApiPort -State Listen -ErrorAction SilentlyContinue
 if ($modelingListener) {
   $modelingProcessIds = @($modelingListener | Select-Object -ExpandProperty OwningProcess -Unique)
@@ -100,6 +106,39 @@ else {
     throw "The local modelling API did not start on port $modelingApiPort."
   }
   Write-Host "Local modelling API is ready at http://127.0.0.1:$modelingApiPort"
+}
+
+$assistantListener = Get-NetTCPConnection -LocalPort $assistantApiPort -State Listen -ErrorAction SilentlyContinue
+if ($assistantListener) {
+  $assistantProcessIds = @($assistantListener | Select-Object -ExpandProperty OwningProcess -Unique)
+  foreach ($assistantProcessId in $assistantProcessIds) {
+    $assistantProcessInfo = Get-CimInstance Win32_Process -Filter "ProcessId = $assistantProcessId" -ErrorAction SilentlyContinue
+    if ($assistantProcessInfo.CommandLine -match "assistant-api.*app\.py") {
+      Write-Host "Restarting the local assistant gateway on port $assistantApiPort..."
+      Stop-Process -Id $assistantProcessId -Force -ErrorAction SilentlyContinue
+    }
+  }
+  Start-Sleep -Milliseconds 300
+  $assistantListener = Get-NetTCPConnection -LocalPort $assistantApiPort -State Listen -ErrorAction SilentlyContinue
+}
+
+if ($assistantListener) {
+  Write-Host "A different service is already using port $assistantApiPort. Reusing it."
+}
+else {
+  Write-Host "Starting the local open-weight assistant gateway on port $assistantApiPort..."
+  $assistantArguments = @("`"$assistantApiScript`"", "--port", [string]$assistantApiPort)
+  Start-Process -FilePath $python -ArgumentList $assistantArguments -WorkingDirectory (Split-Path -Parent $assistantApiScript) -WindowStyle Hidden
+  $assistantReady = $false
+  for ($attempt = 1; $attempt -le 20; $attempt++) {
+    Start-Sleep -Milliseconds 250
+    if (Get-NetTCPConnection -LocalPort $assistantApiPort -State Listen -ErrorAction SilentlyContinue) {
+      $assistantReady = $true
+      break
+    }
+  }
+  if (-not $assistantReady) { throw "The local assistant gateway did not start on port $assistantApiPort." }
+  Write-Host "Local assistant gateway is ready at http://127.0.0.1:$assistantApiPort"
 }
 
 $frontendRoot = Join-Path $websiteRoot "frontend"

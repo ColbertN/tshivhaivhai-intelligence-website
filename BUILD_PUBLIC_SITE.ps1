@@ -12,6 +12,7 @@ New-Item -ItemType Directory -Force -Path $publicDist | Out-Null
 Copy-Item -Path (Join-Path $frontendDist "*.html") -Destination $publicDist -Force
 Copy-Item -LiteralPath (Join-Path $frontendDist "styles.css") -Destination (Join-Path $publicDist "styles.css") -Force
 Copy-Item -LiteralPath (Join-Path $frontendDist "app.js") -Destination (Join-Path $publicDist "app.js") -Force
+Copy-Item -LiteralPath (Join-Path $frontendDist "assistant.js") -Destination (Join-Path $publicDist "assistant.js") -Force
 Copy-Item -LiteralPath (Join-Path $frontendDist "modelling.html") -Destination (Join-Path $publicDist "modelling.html") -Force
 Copy-Item -LiteralPath (Join-Path $frontendDist "modelling.js") -Destination (Join-Path $publicDist "modelling.js") -Force
 Copy-Item -LiteralPath (Join-Path $frontendDist "favicon.svg") -Destination (Join-Path $publicDist "favicon.svg") -Force

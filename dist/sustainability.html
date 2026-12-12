@@ -141,12 +141,18 @@
               </div>
             </div>
           </section>
+          <aside class="result-assistant-card solar-assistant-card" data-result-assistant>
+            <div class="assistant-heading"><div><span class="panel-kicker">ASK SOLAR INTELLIGENCE</span><h3>Understand the solar evidence.</h3><p>Ask why a building was flagged, what the experimental mask means or why battery sizing still needs load data.</p></div><label>Explain in<select data-assistant-language aria-label="Solar assistant language"></select></label></div>
+            <div class="assistant-prompts"><button type="button" data-assistant-prompt="What does the solar result mean in plain language?">Explain this result</button><button type="button" data-assistant-prompt="Why is the battery estimate indicative and why is load data required?">Explain battery sizing</button><button type="button" data-assistant-prompt="What should I verify before treating this as an installed solar system?">What should I verify?</button></div>
+            <div class="assistant-compose"><textarea data-assistant-question rows="2" placeholder="Ask about the solar evidence, estimates or limitationsâ€¦"></textarea><button class="button button-gold" data-assistant-submit type="button">Ask the result</button></div>
+            <p class="assistant-status" data-assistant-status aria-live="polite"></p><div class="assistant-response" data-assistant-response hidden></div>
+          </aside>
           <div class="solar-demo-footnote reveal"><span>*</span> The public pilot deliberately withholds property probabilities until real observations are ingested and reviewed.</div>
         </div>
       </section>
     </main>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="" defer></script>
-    <script src="app.js?v=20261212-solar-map-fix-v1" defer></script>
+    <script src="app.js?v=20261212-solar-map-fix-v1" defer></script><script src="assistant.js" defer></script>
   </body>
 </html>
 

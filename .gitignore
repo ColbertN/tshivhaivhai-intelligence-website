@@ -7,6 +7,8 @@ services/modeling-api/**/__pycache__/
 services/modeling-api/**/*.pyc
 services/agriculture-api/__pycache__/
 services/agriculture-api/*.pyc
+services/assistant-api/__pycache__/
+services/assistant-api/*.pyc
 *.log
 
 # Local deployment credentials and generated archives.

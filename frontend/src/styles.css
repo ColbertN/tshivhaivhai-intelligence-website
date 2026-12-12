@@ -217,6 +217,27 @@ p { line-height: 1.7; }
 @media (max-width: 850px) { .modelling-hero-grid, .workbench-grid { grid-template-columns: 1fr; }.modelling-hero { padding-top: 110px; }.model-orbit { min-height: 320px; }.modelling-status-grid { grid-template-columns: repeat(2, 1fr); padding: 17px 0; }.modelling-status-grid > div { grid-column: 1 / -1; }.metric-grid { grid-template-columns: repeat(2, 1fr); }.workbench-heading { display: block; }.workbench-heading > p { margin-top: 0; }.context-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }.results-grid { grid-template-columns: 1fr; } }
 @media (max-width: 560px) { .model-card-grid, .metric-grid { grid-template-columns: 1fr; }.modelling-hero h1 { font-size: 48px; }.ring-a { width: 310px; height: 190px; }.ring-b { width: 260px; height: 260px; }.chip-c { right: 0; }.modelling-status-grid { display: block; }.modelling-status-grid > * { display: block; margin: 9px 0; }.model-catalog-card, .workbench-panel, .result-card { padding: 21px; }.model-disclosure { display: block; }.model-disclosure span { display: block; margin-bottom: 10px; } }
 
+/* Context-aware open-weight assistant */
+.result-assistant-card { margin-top: 16px; padding: 30px; color: white; background: #0d2a3d; border: 1px solid rgba(255,255,255,.16); }
+.assistant-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 28px; }
+.assistant-heading h3 { margin: 12px 0 8px; color: white; font-size: 25px; }
+.assistant-heading p { max-width: 700px; margin: 0; color: rgba(255,255,255,.63); font-size: 13px; line-height: 1.65; }
+.assistant-heading label { min-width: 170px; color: rgba(255,255,255,.6); font-size: 11px; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; }
+.assistant-heading select { display: block; width: 100%; margin-top: 9px; padding: 11px 12px; color: white; background: #071b2b; border: 1px solid rgba(255,255,255,.25); font: inherit; text-transform: none; letter-spacing: 0; }
+.assistant-prompts { display: flex; flex-wrap: wrap; gap: 8px; margin: 24px 0 12px; }
+.assistant-prompts button { padding: 9px 12px; color: rgba(255,255,255,.78); background: rgba(255,255,255,.06); border: 1px solid rgba(224,201,106,.4); cursor: pointer; font: inherit; font-size: 11px; }
+.assistant-prompts button:hover { color: var(--navy-deep); background: var(--gold-light); }
+.assistant-compose { display: flex; align-items: stretch; gap: 10px; }
+.assistant-compose textarea { flex: 1; min-height: 50px; padding: 13px; color: white; background: #071b2b; border: 1px solid rgba(255,255,255,.22); resize: vertical; font: inherit; font-size: 13px; }
+.assistant-compose textarea::placeholder { color: rgba(255,255,255,.38); }
+.assistant-compose .button { flex: 0 0 auto; align-self: stretch; }
+.assistant-status { min-height: 17px; margin: 12px 0 0; color: rgba(255,255,255,.52); font-size: 11px; }
+.assistant-status.success { color: #8be1c1; }.assistant-status.notice { color: var(--gold-light); }.assistant-status.error { color: #ffb2a8; }
+.assistant-response { margin-top: 12px; padding: 17px 19px; color: rgba(255,255,255,.84); background: rgba(0,166,166,.1); border-left: 3px solid var(--teal); font-size: 13px; line-height: 1.7; }
+.assistant-response p { margin: 0; }.assistant-response h4, .assistant-response h5 { margin: 0 0 6px; color: white; }
+.solar-assistant-card { margin-top: 18px; }
+@media (max-width: 650px) { .assistant-heading, .assistant-compose { display: block; }.assistant-heading label { display: block; margin-top: 20px; }.assistant-compose .button { width: 100%; margin-top: 10px; }.result-assistant-card { padding: 22px; } }
+
 /* Industry portfolio and Gauteng solar demonstrator */
 .industry-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .industry-card { min-height: 365px; display: flex; flex-direction: column; padding: 30px; background: rgba(247,247,242,.76); border: 1px solid var(--line); transition: transform .25s ease, box-shadow .25s ease, border-color .25s ease; }

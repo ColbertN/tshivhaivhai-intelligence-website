@@ -106,12 +106,18 @@
             <article class="result-card"><span class="panel-kicker">VALIDATION VIEW</span><h3 id="validation-title">Calibration and evaluation</h3><div class="calibration-chart" id="calibration-chart"></div><p class="chart-note" id="validation-note">Evaluation appears when compatible labels are available.</p></article>
             <article class="result-card"><span class="panel-kicker">ROW-LEVEL VIEW</span><h3>Inspect a prediction</h3><div class="local-explanation" id="local-explanation"></div><button class="button button-dark" id="download-results" type="button">Download predictions</button></article>
           </div>
+          <aside class="result-assistant-card" data-result-assistant>
+            <div class="assistant-heading"><div><span class="panel-kicker">ASK THE RESULT</span><h3>Make the evidence easier to understand.</h3><p>Ask a question about this model output. The assistant receives the visible result summary, not your raw uploaded file or the private training recipe.</p></div><label>Explain in<select data-assistant-language aria-label="Assistant language"></select></label></div>
+            <div class="assistant-prompts"><button type="button" data-assistant-prompt="What does this prediction mean in plain language?">Explain this result</button><button type="button" data-assistant-prompt="Which evidence should I inspect before trusting this result?">What should I check?</button><button type="button" data-assistant-prompt="Explain the most important features and the holdout comparison.">Explain the evidence</button></div>
+            <div class="assistant-compose"><textarea data-assistant-question rows="2" placeholder="Ask about the prediction, features, holdout comparison or limitationâ€¦"></textarea><button class="button button-gold" data-assistant-submit type="button">Ask the result</button></div>
+            <p class="assistant-status" data-assistant-status aria-live="polite"></p><div class="assistant-response" data-assistant-response hidden></div>
+          </aside>
           <div class="model-disclosure"><span>MODEL NOTE</span><p>Hyperparameters are selected locally with Optuna. SHAP explanations and calibration diagnostics are available for exploration, while production decisions require independent validation and governance.</p></div>
         </div>
       </section>
     </main>
     <footer class="site-footer section-dark"><div class="container footer-top"><a class="brand brand-footer" href="index.html"><span class="brand-lockup"><span class="brand-name">Tshivhaivhai</span><span class="brand-subtitle">Intelligence</span></span></a><p>Research-led intelligence, built in South Africa.</p></div></footer>
-    <script src="app.js"></script><script src="modelling.js"></script>
+    <script src="app.js"></script><script src="assistant.js"></script><script src="modelling.js"></script>
   </body>
 </html>
 

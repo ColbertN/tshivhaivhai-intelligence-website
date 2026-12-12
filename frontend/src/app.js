@@ -1431,6 +1431,27 @@ function showSolarModelResult(result, inputDataUrl) {
   document.querySelector("#solar-model-score").textContent = prediction.experimental_score == null ? "Not returned" : prediction.experimental_score;
   document.querySelector("#solar-model-scope").textContent = result.model?.scope || "Experimental baseline";
   document.querySelector("#solar-model-message").textContent = result.warning || "Experimental prediction returned.";
+  const selectedRecord = solarSelectedRecords.length === 1 ? solarSelectedRecords[0].record : null;
+  window.TIResultAssistant?.setContext({
+    surface: "solar",
+    title: "Solar Intelligence experimental building result",
+    prediction: {
+      pv_detected: Boolean(prediction.pv_detected),
+      mask_area_fraction: prediction.mask_area_fraction,
+      experimental_score: prediction.experimental_score,
+    },
+    building: selectedRecord ? {
+      record_code: selectedRecord.record_code,
+      location: [selectedRecord.suburb, selectedRecord.town, selectedRecord.province].filter(Boolean).join(", "),
+      building_area_m2: selectedRecord.building_area_m2,
+      panel_count: selectedRecord.model_estimated_panel_count || selectedRecord.panel_count,
+      pv_capacity_kwp: selectedRecord.pv_capacity_kwp,
+      inverter_estimate_kw: selectedRecord.estimated_inverter_kw,
+      battery_estimate_kwh: selectedRecord.estimated_battery_kwh,
+      solar_thermal_candidate: selectedRecord.solar_thermal_candidate,
+    } : null,
+    limitations: result.warning || "Experimental imagery evidence is not installed-system verification. Battery sizing still requires load data.",
+  });
 }
 
 function classifySolarThermalCandidate(detected, estimatedPanelCount) {

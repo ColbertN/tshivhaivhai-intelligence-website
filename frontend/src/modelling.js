@@ -269,7 +269,26 @@ function renderMetrics(result) {
   document.querySelector("#result-summary").textContent = `${result.rows_scored.toLocaleString()} rows scored locally${result.truncated ? " · input capped at 5,000 rows for this research build" : ""}. ${result.metrics ? "Labels were detected, so evaluation is included." : "No compatible labels were supplied; this is a prediction-only view."}`;
 }
 
-function renderResults(result) { lastResult = result; resultsSection.hidden = false; renderMetrics(result); renderDistribution(result.distribution, selectedModel.kind); renderExplanations(result.explanations); renderCalibration(result.metrics || selectedModel.metrics, selectedModel.kind); renderLocal(result.local_explanations); resultsSection.scrollIntoView({ behavior: "smooth", block: "start" }); }
+function renderResults(result) {
+  lastResult = result;
+  resultsSection.hidden = false;
+  renderMetrics(result);
+  renderDistribution(result.distribution, selectedModel.kind, result.comparison);
+  renderExplanations(result.explanations, result.comparison);
+  renderCalibration(result.metrics || selectedModel.metrics, selectedModel.kind);
+  renderLocal(result.local_explanations);
+  window.TIResultAssistant?.setContext({
+    surface: "modelling",
+    title: selectedModel.title,
+    prediction: result.predictions?.slice(0, 5),
+    summary: document.querySelector("#result-summary")?.textContent,
+    metrics: result.metrics || selectedModel.metrics,
+    top_features: (result.comparison?.feature_importance?.uploaded || result.explanations || []).slice(0, 10),
+    holdout_reference: result.comparison?.score_distribution?.reference?.slice(0, 12),
+    limitations: selectedModel.limitations || "Research demonstration; review the evidence before using the output.",
+  });
+  resultsSection.scrollIntoView({ behavior: "smooth", block: "start" });
+}
 
 async function parseFile(file) {
   const parsed = csvParse(await file.text());

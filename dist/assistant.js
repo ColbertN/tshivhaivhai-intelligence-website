@@ -1,7 +1,7 @@
 /* Context-aware assistant for the public research demonstrations. */
 (function () {
   const localPreview = ["localhost", "127.0.0.1"].includes(window.location.hostname);
-  const assistantBase = window.ASSISTANT_API_URL || (localPreview ? "http://127.0.0.1:4300" : "");
+  const assistantBase = window.ASSISTANT_API_URL || (localPreview ? "http://127.0.0.1:4300" : "https://tshivhaivhai-assistant-api.onrender.com");
   const languages = [
     ["en", "English"], ["af", "Afrikaans"], ["zu", "isiZulu"], ["xh", "isiXhosa"], ["nr", "isiNdebele"],
     ["nso", "Sepedi"], ["st", "Sesotho"], ["tn", "Setswana"], ["ss", "siSwati"], ["ve", "Tshivenda"], ["ts", "itsonga"]
@@ -31,12 +31,17 @@
     const response = root.querySelector("[data-assistant-response]");
     const question = root.querySelector("[data-assistant-question]");
     const submit = root.querySelector("[data-assistant-submit]");
+    root.dataset.liveModelAvailable = "unknown";
     const setStatus = (message, tone = "") => { if (status) { status.textContent = message; status.className = `assistant-status ${tone}`.trim(); } };
     const ask = async (prompt) => {
       if (requestBusy) return;
       const text = String(prompt || question?.value || "").trim();
       if (!text) { setStatus("Ask a question about the visible result.", "error"); return; }
       if (!assistantBase) { setStatus("The public assistant is being prepared. The local preview is ready for the open-weight model.", "error"); return; }
+      if (root.dataset.liveModelAvailable === "false") {
+        setStatus("Live AI is unavailable. This panel is showing evidence-only guidance, not an LLM answer.", "error");
+        return;
+      }
       requestBusy = true;
       if (submit) { submit.disabled = true; submit.textContent = "Thinking…"; }
       setStatus("Reading the evidence…");
@@ -45,12 +50,15 @@
           method: "POST", headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ question: text, language: language?.value || "en", context })
         }).then(async (res) => { const payload = await res.json(); if (!res.ok) throw new Error(payload.error || "Assistant request failed."); return payload; });
-        if (response) { response.hidden = false; response.innerHTML = `<p>${renderMarkdown(result.answer || "No explanation was returned.")}</p>`; }
-        const billingRequired = /402|payment required|credits/i.test(result.detail || "");
-        setStatus(result.status === "fallback" ? (billingRequired ? "Hugging Face is connected, but this account has no inference credits. Showing the offline evidence preview." : "Offline evidence preview - the Hugging Face request did not return a live answer.") : "Evidence explanation returned.", result.status === "fallback" ? "notice" : "success");
+        if (response) {
+          response.hidden = false;
+          const prefix = result.status === "fallback" ? "<p><strong>Evidence-only guidance — not a live AI answer.</strong></p>" : "";
+          response.innerHTML = `${prefix}<p>${renderMarkdown(result.answer || "No explanation was returned.")}</p>`;
+        }
+        setStatus(result.status === "fallback" ? "Live model unavailable — evidence-only guidance shown." : "Live AI explanation returned.", result.status === "fallback" ? "notice" : "success");
       } catch (error) {
         const message = error instanceof TypeError && error.message === "Failed to fetch"
-          ? "Assistant gateway unavailable. Start the site with START_WEBSITE.ps1 so port 4300 is running."
+          ? (localPreview ? "Assistant gateway unavailable. Start the site with START_WEBSITE.ps1 so port 4300 is running." : "Public assistant service unavailable. Please try again in a moment.")
           : error.message || "The assistant could not respond.";
         setStatus(message, "error");
       } finally {
@@ -61,7 +69,7 @@
     root.querySelectorAll("[data-assistant-prompt]").forEach((button) => button.addEventListener("click", () => { if (question) question.value = button.dataset.assistantPrompt; ask(button.dataset.assistantPrompt); }));
     submit?.addEventListener("click", () => ask());
     question?.addEventListener("keydown", (event) => { if ((event.ctrlKey || event.metaKey) && event.key === "Enter") ask(); });
-    setStatus(assistantBase ? "Bridge ready · a local open-weight model is required for live answers." : "Local preview first · public assistant endpoint not configured.", "notice");
+    setStatus(assistantBase ? "Checking whether the live open-weight model is available..." : "Live AI is not connected on this public page.", "notice");
   }
 
   function setContext(nextContext) {
@@ -74,12 +82,17 @@
   if (assistantBase) {
     fetch(`${assistantBase}/api/health`).then(async (healthResponse) => {
       const health = await healthResponse.json();
-      if (!health.configured) document.querySelectorAll("[data-assistant-status]").forEach((node) => {
-        node.textContent = "Hugging Face token not configured. Set HF_TOKEN in the gateway environment for live answers; offline evidence preview is available meanwhile.";
-        node.className = "assistant-status notice";
+      document.querySelectorAll("[data-result-assistant]").forEach((root) => {
+        root.dataset.liveModelAvailable = health.available ? "true" : "false";
+        const node = root.querySelector("[data-assistant-status]");
+        if (!node) return;
+        node.textContent = health.available
+          ? `${health.provider_label || "Live open-weight model"} connected. Ask about the visible evidence.`
+          : `Live AI unavailable: ${health.detail || "the configured model is not running."} This panel will not present the fallback as an AI answer.`;
+        node.className = `assistant-status ${health.available ? "success" : "error"}`;
       });
     }).catch(() => document.querySelectorAll("[data-assistant-status]").forEach((node) => {
-      node.textContent = "Assistant gateway unavailable. Start the local website launcher so port 4300 is running.";
+      node.textContent = localPreview ? "Assistant gateway unavailable. Start the local website launcher so port 4300 is running." : "Public assistant service unavailable. Please try again in a moment.";
       node.className = "assistant-status error";
     }));
   }

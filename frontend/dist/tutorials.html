@@ -1,0 +1,89 @@
+﻿<!doctype html>
+<html lang="en-ZA">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#111827" />
+    <meta name="description" content="Visual AI field notes from Tshivhaivhai Intelligence covering machine learning, MLOps, LLMOps, AI operations and responsible model delivery." />
+    <meta name="robots" content="index, follow" />
+    <meta property="og:url" content="https://www.tshivhaivhaiintelligence.co.za/tutorials.html" />
+    <link rel="canonical" href="https://www.tshivhaivhaiintelligence.co.za/tutorials.html" />
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="styles.css?v=20261214-tutorials" />
+    <title>AI field notes | Tshivhaivhai Intelligence</title>
+  </head>
+  <body class="tutorials-page">
+    <header class="site-header" id="top">
+      <div class="container header-inner">
+        <a class="brand" href="index.html" aria-label="Tshivhaivhai Intelligence home"><img class="brand-mark" src="assets/logo.png" alt="" /><span class="brand-lockup"><span class="brand-name">Tshivhaivhai</span><span class="brand-subtitle">Intelligence</span></span></a>
+        <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav"><span class="sr-only">Open navigation</span><span></span><span></span><span></span></button>
+        <nav class="site-nav" id="site-nav" aria-label="Main navigation">
+          <a href="index.html">Home</a><a href="modelling.html">Modelling lab</a><a class="is-current" href="tutorials.html">Field notes</a><a href="data.html">Data</a><a href="sustainability.html">Solar Intelligence</a><a class="button button-small" href="index.html#contact">Start a conversation</a>
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <section class="tutorial-hero section-dark">
+        <div class="container tutorial-hero-grid">
+          <div class="reveal"><p class="eyebrow"><span class="eyebrow-line"></span> AI field notes</p><h1>Learn the system behind the <em>model.</em></h1><p class="hero-lede">Short, practical field notes that explain how data becomes a model, how models reach production and how teams keep them useful after launch.</p><div class="tutorial-hero-tags"><span>Beginner friendly</span><span>ML Â· MLOps Â· LLMOps</span><span>Built for African data teams</span></div></div>
+          <div class="learning-orbit reveal reveal-delay" aria-label="Animated machine learning lifecycle diagram"><div class="learning-orbit-ring"></div><div class="learning-orbit-core"><span>FROM DATA</span><strong>TO</strong><small>DECISION</small></div><i class="learning-node learning-node-one">FRAME</i><i class="learning-node learning-node-two">BUILD</i><i class="learning-node learning-node-three">SHIP</i><i class="learning-node learning-node-four">WATCH</i><b class="learning-beacon"></b></div>
+        </div>
+      </section>
+
+      <section class="section section-paper" id="ml-workflow">
+        <div class="container">
+          <div class="section-intro reveal"><p class="eyebrow eyebrow-dark"><span class="eyebrow-line"></span> Field note 01 / foundations</p><div><h2>The machine learning <em>workflow.</em></h2><p class="section-lede">Machine learning is not just choosing an algorithm. It is a repeatable path from a useful question to a monitored decision.</p></div></div>
+          <div class="workflow-graphic reveal" aria-label="Seven-step machine learning workflow">
+            <div class="workflow-track"></div>
+            <article><span>01</span><strong>Frame</strong><small>Question + decision</small></article><article><span>02</span><strong>Collect</strong><small>Relevant examples</small></article><article><span>03</span><strong>Clean</strong><small>Quality + types</small></article><article><span>04</span><strong>Features</strong><small>Useful signals</small></article><article><span>05</span><strong>Train</strong><small>Baseline + model</small></article><article><span>06</span><strong>Evaluate</strong><small>Unseen data</small></article><article><span>07</span><strong>Monitor</strong><small>Drift + feedback</small></article>
+          </div>
+          <div class="tutorial-summary-grid">
+            <article class="tutorial-summary-card reveal"><span class="panel-kicker">IN PLAIN LANGUAGE</span><h3>What this teaches</h3><p>A strong model cannot rescue a vague target, poor labels, leakage or the wrong metric. The workflow makes each decision visible before the model becomes a product.</p></article>
+            <article class="tutorial-summary-card tutorial-summary-card-dark reveal reveal-delay"><span class="panel-kicker">TRY THIS</span><h3>Write five lines first</h3><p>For any problem, write the target, task type, business decision, evaluation metric and simple baseline before touching model code.</p><a class="text-link text-link-light" href="modelling.html">See the modelling lab</a></article>
+          </div>
+        </div>
+      </section>
+
+      <section class="section section-dark" id="tutorial-library">
+        <div class="container">
+          <div class="section-intro reveal"><p class="eyebrow"><span class="eyebrow-line"></span> Field note library</p><div><h2>Choose a path. <em>Build understanding.</em></h2><p class="section-lede">Every field note combines a plain-language explanation, a visual model, a practical example and a prompt for further thinking. Select â€œOpen field noteâ€ for the next layer.</p></div></div>
+          <div class="tutorial-library-grid">
+            <article class="lesson-card reveal"><span>02 / DATA</span><h3>Python and pandas</h3><p>Learn the small set of operations that turns a CSV into something you can inspect, clean and explain.</p><div class="lesson-visual lesson-visual-table" aria-hidden="true"><span>CSV</span><i></i><span>CHECK</span><i></i><span>INSIGHT</span></div><details><summary>Open field note</summary><div class="lesson-detail"><p><strong>Core idea:</strong> A DataFrame is a table you can question. Shape, types, missing values and duplicates tell you whether the data is ready to use.</p><p><strong>Try it:</strong> Load a CSV, inspect <code>head()</code> and <code>info()</code>, group one useful category and save a cleaned output.</p><p><strong>Watch for:</strong> Silent type changes, inconsistent labels and rows duplicated by a bad join.</p></div></details><div class="lesson-tools"><b>Visual map</b><span>table â†’ checks â†’ insight</span></div></article>
+            <article class="lesson-card reveal reveal-delay-short"><span>03 / MODELLING</span><h3>Features, targets and leakage</h3><p>Understand what a model sees, what it is asked to predict and why future information creates dishonest scores.</p><div class="lesson-visual lesson-visual-signal" aria-hidden="true"><span>FEATURES</span><i></i><span>TARGET</span><i></i><span>DECISION</span></div><details><summary>Open field note</summary><div class="lesson-detail"><p><strong>Core idea:</strong> Features are available before the decision. The target is what you want to predict. Leakage lets the answer sneak into the input.</p><p><strong>Try it:</strong> Write down the prediction time, split before fitting preprocessing and compare against a simple baseline.</p><p><strong>Watch for:</strong> Post-outcome fields, duplicated records and features that would not exist when the model is used.</p></div></details><div class="lesson-tools"><b>Visual map</b><span>signal â†’ target â†’ decision</span></div></article>
+            <article class="lesson-card reveal reveal-delay"><span>04 / MLOPS</span><h3>From notebook to production</h3><p>Follow the path from experiment tracking and versioned data to APIs, deployment, monitoring and retraining.</p><div class="lesson-visual lesson-visual-release" aria-hidden="true"><span>BUILD</span><i></i><span>RELEASE</span><i></i><span>OBSERVE</span></div><details><summary>Open field note</summary><div class="lesson-detail"><p><strong>Core idea:</strong> A production model is a repeatable system, not just a notebook that worked once.</p><p><strong>Try it:</strong> Package preprocessing and prediction together, expose a health-checked API, and record model and data versions for every release.</p><p><strong>Watch for:</strong> Manual steps, missing rollback plans, data drift and a gap between offline metrics and live behaviour.</p></div></details><div class="lesson-tools"><b>Visual map</b><span>build â†’ release â†’ observe</span></div></article>
+            <article class="lesson-card reveal"><span>05 / LLMOPS</span><h3>Operating LLM applications</h3><p>See why prompts, retrieval, tools, costs, traces and evaluations become the production surface of an LLM app.</p><div class="lesson-visual lesson-visual-llm" aria-hidden="true"><span>PROMPT</span><i></i><span>CONTEXT</span><i></i><span>ANSWER</span></div><details><summary>Open field note</summary><div class="lesson-detail"><p><strong>Core idea:</strong> LLM quality depends on the whole chain: prompt, retrieved context, tools, model, guardrails and feedback.</p><p><strong>Try it:</strong> Version a prompt, test it against a small question set, trace tool calls and measure helpfulness, latency and cost.</p><p><strong>Watch for:</strong> Hallucinations, sensitive data in prompts, changing provider behaviour and answers without evidence.</p></div></details><div class="lesson-tools"><b>Visual map</b><span>prompt â†’ context â†’ answer</span></div></article>
+            <article class="lesson-card reveal reveal-delay-short"><span>06 / SCALE</span><h3>PySpark at scale</h3><p>Build intuition for distributed data with transformations, actions, lazy evaluation and partitions.</p><div class="lesson-visual lesson-visual-spark" aria-hidden="true"><span>PLAN</span><i></i><span>PARTITIONS</span><i></i><span>ACTION</span></div><details><summary>Open field note</summary><div class="lesson-detail"><p><strong>Core idea:</strong> Spark builds a plan first. It only does the work when an action asks for a result.</p><p><strong>Try it:</strong> Filter early, select only needed columns, inspect the execution plan and compare a sensible partition strategy.</p><p><strong>Watch for:</strong> Unnecessary shuffles, collecting huge data to the driver and repeating expensive transformations.</p></div></details><div class="lesson-tools"><b>Visual map</b><span>plan â†’ partitions â†’ action</span></div></article>
+            <article class="lesson-card reveal reveal-delay"><span>07 / EXPLANATION</span><h3>Metrics, SHAP and trust</h3><p>Learn how to read evaluation metrics and explanations without treating them as proof of causality.</p><div class="lesson-visual lesson-visual-trust" aria-hidden="true"><span>SCORE</span><i></i><span>EVIDENCE</span><i></i><span>REVIEW</span></div><details><summary>Open field note</summary><div class="lesson-detail"><p><strong>Core idea:</strong> A metric tells you how a model behaved on a defined sample. An explanation shows contribution patterns, not causation.</p><p><strong>Try it:</strong> Match the metric to the decision, compare holdout behaviour, inspect feature contributions and communicate uncertainty.</p><p><strong>Watch for:</strong> Accuracy on imbalanced data, explanations presented as causes and confidence that exceeds the evidence.</p></div></details><div class="lesson-tools"><b>Visual map</b><span>score â†’ evidence â†’ review</span></div></article>
+          </div>
+          <div class="field-note-use reveal"><span class="panel-kicker">HOW TO USE THE FIELD NOTES</span><div><strong>Pick one question.</strong><span>Open a field note, follow the visual, then use the practical prompt on a small dataset or project.</span></div><div><strong>Move from idea to evidence.</strong><span>Return to the modelling lab or public demos to see the concept working with real outputs.</span></div></div>
+        </div>
+      </section>
+
+      <section class="section section-mist" id="ops-map">
+        <div class="container">
+          <div class="section-intro reveal"><p class="eyebrow eyebrow-dark"><span class="eyebrow-line"></span> Field note 02 / operations</p><div><h2>MLOps, AIOps and LLMOps: <em>what is being operated?</em></h2><p class="section-lede">The names sound similar, but the operational object is different. This distinction helps teams choose the right controls.</p></div></div>
+          <div class="ops-compare-grid">
+            <article class="ops-card ops-card-ml reveal"><div class="ops-card-top"><span>01</span><b>MLOps</b></div><p class="ops-tag">Ops for ML</p><h3>ML models</h3><p>Version data, features and models. Train, evaluate, deploy and retrain as data changes.</p><div class="ops-cycle"><i>DATA</i><i>MODEL</i><i>DRIFT</i></div><small>Typical focus: accuracy, drift, retraining</small></article>
+            <article class="ops-card ops-card-ai reveal reveal-delay-short"><div class="ops-card-top"><span>02</span><b>AIOps</b></div><p class="ops-tag">ML for Ops</p><h3>IT systems with AI</h3><p>Use AI to make sense of logs, metrics and incidents, then help teams find the root cause.</p><div class="ops-cycle"><i>LOGS</i><i>ALERTS</i><i>FIX</i></div><small>Typical focus: incidents, noise, remediation</small></article>
+            <article class="ops-card ops-card-llm reveal reveal-delay"><div class="ops-card-top"><span>03</span><b>LLMOps</b></div><p class="ops-tag">MLOps for LLMs</p><h3>LLM-powered apps</h3><p>Operate prompts, retrieval, tools and model calls while measuring quality, safety, latency and cost.</p><div class="ops-cycle"><i>PROMPT</i><i>TRACE</i><i>EVAL</i></div><small>Typical focus: hallucination, tokens, tool calls</small></article>
+          </div>
+        </div>
+      </section>
+
+      <section class="section section-dark" id="mlops-roadmap">
+        <div class="container">
+          <div class="section-intro reveal"><p class="eyebrow"><span class="eyebrow-line"></span> Field note 03 / MLOps roadmap</p><div><h2>Build in stages. <em>Ship with evidence.</em></h2><p class="section-lede">A small team does not need every platform on day one. Start with repeatability, then add serving, automation, monitoring and governance as the workload earns it.</p></div></div>
+          <div class="mlops-steps">
+            <article class="mlops-step reveal"><span>01</span><div><b>Foundations</b><p>Python quality, Git, tests, environments and ML basics.</p></div></article><article class="mlops-step reveal reveal-delay-short"><span>02</span><div><b>Tracking</b><p>Version data and models; record experiments and validation results.</p></div></article><article class="mlops-step reveal reveal-delay"><span>03</span><div><b>Serving</b><p>Package a model behind a tested API with health checks and clear schemas.</p></div></article><article class="mlops-step reveal"><span>04</span><div><b>Automation</b><p>Use CI/CD, containers and scheduled workflows to reduce manual release work.</p></div></article><article class="mlops-step reveal reveal-delay-short"><span>05</span><div><b>Monitoring</b><p>Watch latency, errors, drift, quality and feedback; define retraining triggers.</p></div></article><article class="mlops-step reveal reveal-delay"><span>06</span><div><b>Capstone</b><p>Show the complete path in a portfolio project with trade-offs and runbooks.</p></div></article>
+          </div>
+          <div class="tutorial-disclaimer"><span>i</span><p>These field notes are educational material and public demonstrations. They are not professional, financial, insurance, legal or academic advice.</p></div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer section-dark"><div class="container footer-top"><a class="brand brand-footer" href="index.html"><span class="brand-lockup"><span class="brand-name">Tshivhaivhai</span><span class="brand-subtitle">Intelligence</span></span></a><p>Learn openly. Build responsibly.</p><a class="button button-outline-light button-small" href="#top">Back to top</a></div><div class="container footer-bottom"><span>Â© <span id="current-year"></span> Tshivhaivhai Intelligence</span><span>South Africa Â· Research-led learning</span><span><a href="index.html#contact">Work with us</a></span></div></footer>
+    <script src="app.js"></script>
+  </body>
+</html>
+

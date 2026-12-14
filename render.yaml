@@ -24,3 +24,25 @@ services:
     envVars:
       - key: PYTHON_VERSION
         value: 3.12.9
+
+  - type: web
+    name: tshivhaivhai-assistant-api
+    runtime: python
+    plan: free
+    rootDir: services/assistant-api
+    buildCommand: python -m py_compile app.py
+    startCommand: python app.py --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.9
+      - key: LLM_PROVIDER
+        value: openrouter
+      - key: LLM_BASE_URL
+        value: https://openrouter.ai/api/v1
+      - key: LLM_MODEL
+        value: openrouter/free
+      - key: LLM_CHAT_MODEL
+        value: openrouter/free
+      - key: LLM_API_KEY
+        sync: false

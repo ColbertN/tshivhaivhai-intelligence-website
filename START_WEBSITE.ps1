@@ -88,8 +88,11 @@ if (-not (Test-Path -LiteralPath $assistantApiScript)) {
   throw "Local assistant gateway was not found at $assistantApiScript"
 }
 
-if ([string]::IsNullOrWhiteSpace($env:HF_TOKEN) -and [string]::IsNullOrWhiteSpace($env:LLM_API_KEY)) {
-  Write-Host "HF_TOKEN is not configured. The assistant will use the offline evidence preview until a Hugging Face token is added."
+if ($env:LLM_PROVIDER -in @("ollama", "transformers", "lmstudio", "llamacpp")) {
+  Write-Host "Assistant provider: $($env:LLM_PROVIDER). Make sure its local model runtime is installed and running."
+}
+elseif ([string]::IsNullOrWhiteSpace($env:HF_TOKEN) -and [string]::IsNullOrWhiteSpace($env:LLM_API_KEY)) {
+  Write-Host "No hosted assistant key is configured. The assistant will use the offline evidence preview."
 }
 
 $modelingListener = Get-NetTCPConnection -LocalPort $modelingApiPort -State Listen -ErrorAction SilentlyContinue

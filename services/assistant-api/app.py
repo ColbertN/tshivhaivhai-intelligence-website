@@ -1,9 +1,10 @@
 """Private-first assistant gateway for the Tshivhaivhai website.
 
 The gateway accepts a small, sanitised result context and forwards it to an
-OpenAI-compatible open-weight model through Hugging Face Inference Providers.
-It deliberately does not accept raw CSV files, images, model weights or
-arbitrary provider/model names from the browser.
+OpenAI-compatible open-weight model. Local Ollama is the default; hosted
+providers can be selected server-side through environment variables. It
+deliberately does not accept raw CSV files, images, model weights or arbitrary
+provider/model names from the browser.
 """
 
 from __future__ import annotations
@@ -33,9 +34,24 @@ LANGUAGES = {
 
 MAX_QUESTION_CHARS = 700
 MAX_CONTEXT_CHARS = 10000
-DEFAULT_LLM_BASE_URL = "https://router.huggingface.co/v1"
-DEFAULT_LLM_MODEL = "Qwen/Qwen3-4B-Instruct-2507:fastest"
-DEFAULT_CHAT_MODEL = "Qwen/Qwen3-Coder-30B-A3B-Instruct:fastest"
+DEFAULT_PROVIDER = "ollama"
+DEFAULT_LLM_BASE_URL = "http://127.0.0.1:11434/v1"
+DEFAULT_LLM_MODEL = "qwen3:4b"
+DEFAULT_CHAT_MODEL = "qwen3:4b"
+
+
+def provider_name() -> str:
+    configured = os.getenv("LLM_PROVIDER", "").strip().lower()
+    if configured:
+        return configured
+    base_url = os.getenv("LLM_BASE_URL", DEFAULT_LLM_BASE_URL).lower()
+    if "huggingface.co" in base_url:
+        return "huggingface"
+    if "11434" in base_url:
+        return "ollama"
+    if "1234" in base_url:
+        return "lmstudio"
+    return DEFAULT_PROVIDER
 
 
 def llm_endpoint() -> str:
@@ -44,11 +60,68 @@ def llm_endpoint() -> str:
 
 
 def llm_api_key() -> str:
-    return os.getenv("LLM_API_KEY") or os.getenv("HF_TOKEN", "")
+    configured = os.getenv("LLM_API_KEY", "")
+    if configured:
+        return configured
+    return os.getenv("HF_TOKEN", "") if provider_name() == "huggingface" else ""
+
+
+def provider_label() -> str:
+    labels = {
+        "ollama": "Ollama local model",
+        "transformers": "local Transformers model",
+        "lmstudio": "LM Studio local model",
+        "llamacpp": "llama.cpp local model",
+        "huggingface": "Hugging Face hosted model",
+        "openrouter": "OpenRouter model",
+    }
+    return labels.get(provider_name(), f"{provider_name()} model")
+
+
+def runtime_status() -> dict[str, Any]:
+    """Report whether the configured provider and model are actually reachable."""
+    provider = provider_name()
+    model = os.getenv("LLM_MODEL", DEFAULT_LLM_MODEL)
+    if provider == "ollama":
+        tags_url = os.getenv("OLLAMA_TAGS_URL", "http://127.0.0.1:11434/api/tags")
+        try:
+            with urllib.request.urlopen(tags_url, timeout=2) as response:
+                payload = json.loads(response.read().decode("utf-8"))
+            names = [str(item.get("name", "")) for item in payload.get("models", []) if isinstance(item, dict)]
+            installed = model in names or any(name.split(":", 1)[0] == model.split(":", 1)[0] for name in names if name)
+            if not installed:
+                return {"configured": True, "available": False, "model_available": False, "detail": f"Ollama is running, but {model} is not downloaded."}
+            return {"configured": True, "available": True, "model_available": True, "detail": f"{model} is ready."}
+        except (urllib.error.URLError, TimeoutError, ValueError, json.JSONDecodeError) as error:
+            return {"configured": True, "available": False, "model_available": False, "detail": f"Ollama is not reachable at {tags_url}. {str(error)[:120]}"}
+    if provider in {"lmstudio", "llamacpp", "transformers"}:
+        models_url = f"{os.getenv('LLM_BASE_URL', DEFAULT_LLM_BASE_URL).rstrip('/')}/models"
+        try:
+            with urllib.request.urlopen(models_url, timeout=2) as response:
+                json.loads(response.read().decode("utf-8"))
+            return {"configured": True, "available": True, "model_available": True, "detail": f"{provider_label()} is reachable."}
+        except (urllib.error.URLError, TimeoutError, ValueError, json.JSONDecodeError) as error:
+            return {"configured": True, "available": False, "model_available": False, "detail": f"{provider_label()} is not reachable. {str(error)[:120]}"}
+    if not llm_api_key():
+        return {"configured": False, "available": False, "model_available": False, "detail": f"{provider_label()} needs an API key."}
+    return {"configured": True, "available": True, "model_available": None, "detail": f"{provider_label()} is configured; availability will be confirmed on the first request."}
 
 
 def json_bytes(payload: Any) -> bytes:
     return json.dumps(payload, ensure_ascii=False).encode("utf-8")
+
+
+def add_provider_controls(payload: dict[str, Any]) -> dict[str, Any]:
+    """Add safe controls required by hosted reasoning models.
+
+    Some OpenRouter free models spend the whole token budget on hidden
+    reasoning unless reasoning is explicitly disabled. Never use that hidden
+    field as a user-facing answer; request a normal visible response instead.
+    Other providers should receive the original OpenAI-compatible payload.
+    """
+    if provider_name() == "openrouter":
+        payload["reasoning"] = {"effort": "none", "exclude": True}
+    return payload
 
 
 def clean_context(value: Any) -> Any:
@@ -96,7 +169,7 @@ def fallback_answer(question: str, context: dict[str, Any], language: str) -> st
 
     This is intentionally narrow: it explains the visible evidence but never
     pretends to be a multilingual LLM. The selected language is reported so
-    users know that live translation requires Qwen/Ollama or vLLM.
+    users know that live translation requires a running open-weight model.
     """
     title = context.get("title") or "the result"
     prediction = _prediction_label(context)
@@ -118,8 +191,8 @@ def fallback_answer(question: str, context: dict[str, Any], language: str) -> st
     return (
         f"Offline evidence explainer · selected language: {language_note}\n\n"
         f"{answer}\n\n"
-        "The open-weight model is not running, so this is a rule-based preview in English. "
-        "Configure the Hugging Face gateway to receive a full answer in the selected language."
+        "No live model answer was returned, so this is rule-based evidence guidance in English, not an LLM answer. "
+        f"Connect the configured {provider_label()} to receive a full answer in the selected language."
     )
 
 
@@ -138,7 +211,7 @@ def call_model(question: str, language: str, context: dict[str, Any]) -> str:
         "then explain them in the selected language where possible. If a term is not available, use the English term "
         "and explain it rather than fabricating a translation. Use short sections and plain language."
     )
-    payload = {
+    payload = add_provider_controls({
         "model": model,
         "temperature": 0.2,
         "max_tokens": 500,
@@ -149,7 +222,7 @@ def call_model(question: str, language: str, context: dict[str, Any]) -> str:
                 "content": f"Question:\n{question}\n\nEvidence context:\n{json.dumps(context, ensure_ascii=False)}",
             },
         ],
-    }
+    })
     headers = {"Content-Type": "application/json"}
     api_key = llm_api_key()
     if api_key:
@@ -177,7 +250,7 @@ def call_chat_model(question: str, language: str) -> str:
         f"Respond primarily in {language_name}. Keep technical terms in English and explain them in the selected language "
         "where possible. If a translation is uncertain, use the English term and explain it."
     )
-    payload = {
+    payload = add_provider_controls({
         "model": model,
         "temperature": 0.35,
         "max_tokens": 700,
@@ -185,7 +258,7 @@ def call_chat_model(question: str, language: str) -> str:
             {"role": "system", "content": system_prompt},
             {"role": "user", "content": question},
         ],
-    }
+    })
     headers = {"Content-Type": "application/json"}
     api_key = llm_api_key()
     if api_key:
@@ -215,7 +288,7 @@ def chat_fallback(question: str, language: str) -> str:
     else:
         answer = "This learning agent is ready to teach data science, Python, pandas, machine learning and PySpark. Choose a lesson below or ask a specific question such as: 'What is a DataFrame?'"
     language_name = LANGUAGES.get(language, "English")
-    return f"Offline learning preview · selected language: {language_name}\n\n{answer}\n\nThe Hugging Face model did not return a live answer, so this preview is in English. Check the gateway token, model availability and request logs."
+    return f"Offline learning preview · selected language: {language_name}\n\n{answer}\n\nThe {provider_label()} did not return a live answer, so this preview is in English and is not an LLM response. Check that the configured model service is running and that the model is available."
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -237,13 +310,15 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self) -> None:  # noqa: N802
         if self.path.rstrip("/") == "/api/health":
+            runtime = runtime_status()
             self._send(200, {
                 "status": "ok",
                 "service": "assistant-gateway",
-                "provider": "huggingface-router" if "huggingface.co" in os.getenv("LLM_BASE_URL", DEFAULT_LLM_BASE_URL) else "openai-compatible",
+                "provider": provider_name(),
+                "provider_label": provider_label(),
                 "model": os.getenv("LLM_MODEL", DEFAULT_LLM_MODEL),
                 "chat_model": os.getenv("LLM_CHAT_MODEL", DEFAULT_CHAT_MODEL),
-                "configured": bool(llm_api_key()),
+                **runtime,
             })
             return
         self._send(404, {"error": "Not found"})

@@ -13,13 +13,77 @@
     return String(value ?? "").replace(/[&<>'"]/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "'": "&#39;", '"': "&quot;" }[character]));
   }
 
-  function renderMarkdown(value) {
+  function formatInline(value) {
     return escapeHtml(value)
+      .replace(/`([^`]+)`/g, "<code>$1</code>")
       .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
-      .replace(/^### (.+)$/gm, "<h5>$1</h5>")
-      .replace(/^## (.+)$/gm, "<h4>$1</h4>")
-      .replace(/\n\n/g, "</p><p>")
-      .replace(/\n/g, "<br />");
+      .replace(/\*([^*]+)\*/g, "<em>$1</em>");
+  }
+
+  function splitTableRow(value) {
+    const row = value.trim().replace(/^\|/, "").replace(/\|$/, "");
+    return row.split("|").map((cell) => cell.trim());
+  }
+
+  function renderTable(lines) {
+    const header = splitTableRow(lines[0]);
+    const rows = lines.slice(2).map(splitTableRow);
+    return `<div class="assistant-table-wrap"><table><thead><tr>${header.map((cell) => `<th>${formatInline(cell)}</th>`).join("")}</tr></thead><tbody>${rows.map((row) => `<tr>${header.map((_, index) => `<td>${formatInline(row[index] || "")}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+  }
+
+  function renderMarkdown(value) {
+    const lines = String(value || "").replace(/\r/g, "").split("\n");
+    const output = [];
+    let index = 0;
+    while (index < lines.length) {
+      const line = lines[index];
+      if (!line.trim()) { index += 1; continue; }
+      if (/^\s*([-*_])(?:\s*\1){2,}\s*$/.test(line)) { output.push("<hr />"); index += 1; continue; }
+      if (/^```/.test(line.trim())) {
+        const code = [];
+        index += 1;
+        while (index < lines.length && !/^```/.test(lines[index].trim())) { code.push(lines[index]); index += 1; }
+        if (index < lines.length) index += 1;
+        output.push(`<pre><code>${escapeHtml(code.join("\n"))}</code></pre>`);
+        continue;
+      }
+      if (line.includes("|") && index + 1 < lines.length && /^\s*\|?\s*:?-{3,}/.test(lines[index + 1])) {
+        const tableLines = [line, lines[index + 1]];
+        index += 2;
+        while (index < lines.length && lines[index].includes("|") && lines[index].trim()) { tableLines.push(lines[index]); index += 1; }
+        output.push(renderTable(tableLines));
+        continue;
+      }
+      const heading = line.match(/^\s*(#{1,4})\s+(.+)$/);
+      if (heading) {
+        const level = Math.min(heading[1].length + 2, 6);
+        output.push(`<h${level}>${formatInline(heading[2])}</h${level}>`);
+        index += 1;
+        continue;
+      }
+      const unordered = /^\s*[-*+]\s+(.+)$/;
+      const ordered = /^\s*\d+[.)]\s+(.+)$/;
+      if (unordered.test(line) || ordered.test(line)) {
+        const isOrdered = ordered.test(line);
+        const items = [];
+        while (index < lines.length) {
+          const match = lines[index].match(isOrdered ? ordered : unordered);
+          if (!match) break;
+          items.push(`<li>${formatInline(match[1])}</li>`);
+          index += 1;
+        }
+        output.push(`<${isOrdered ? "ol" : "ul"}>${items.join("")}</${isOrdered ? "ol" : "ul"}>`);
+        continue;
+      }
+      const paragraph = [line.trim()];
+      index += 1;
+      while (index < lines.length && lines[index].trim() && !/^```/.test(lines[index].trim()) && !/^\s*(#{1,4})\s+/.test(lines[index]) && !/^\s*[-*+]\s+/.test(lines[index]) && !/^\s*\d+[.)]\s+/.test(lines[index]) && !lines[index].includes("|")) {
+        paragraph.push(lines[index].trim());
+        index += 1;
+      }
+      output.push(`<p>${formatInline(paragraph.join(" "))}</p>`);
+    }
+    return output.join("");
   }
 
   function mount(root) {
@@ -53,7 +117,7 @@
         if (response) {
           response.hidden = false;
           const prefix = result.status === "fallback" ? "<p><strong>Evidence-only guidance — not a live AI answer.</strong></p>" : "";
-          response.innerHTML = `${prefix}<p>${renderMarkdown(result.answer || "No explanation was returned.")}</p>`;
+          response.innerHTML = `${prefix}${renderMarkdown(result.answer || "No explanation was returned.")}`;
         }
         setStatus(result.status === "fallback" ? "Live model unavailable — evidence-only guidance shown." : "Live AI explanation returned.", result.status === "fallback" ? "notice" : "success");
       } catch (error) {
